@@ -1,0 +1,47 @@
+# docker compose up --build   ->  Postgres+pgvector, the API (:8000) and the UI (:8501)
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_DB: docintel_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: devpassword123
+    ports: ["5432:5432"]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d docintel_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: .
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      VECTOR_BACKEND: pgvector
+      DATABASE_URL: postgresql://postgres:devpassword123@db:5432/docintel_db
+    ports: ["8000:8000"]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  ui:
+    build: .
+    command: ["streamlit", "run", "ui/streamlit_app.py", "--server.address=0.0.0.0", "--server.port=8501"]
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      VECTOR_BACKEND: pgvector
+      DATABASE_URL: postgresql://postgres:devpassword123@db:5432/docintel_db
+    ports: ["8501:8501"]
+    depends_on:
+      api:                       # wait until the API has created + filled the pgvector table
+        condition: service_healthy
+
+volumes:
+  pgdata:

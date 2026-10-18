@@ -1,0 +1,74 @@
+"""
+DocIntel - Central configuration.
+
+Every setting lives here and is read from environment variables (or a `.env` file)
+using pydantic-settings. The rest of the code imports `get_settings()` instead of
+calling os.environ directly, so there is one place to see every knob.
+"""
+
+from functools import lru_cache
+from pathlib import Path
+from typing import Literal
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=PROJECT_ROOT / ".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+    # ---------- Paths ----------
+    data_dir: Path = PROJECT_ROOT / "data"
+
+    # ---------- LLM (answer generation + LLM-as-judge) ----------
+    # gemini    -> Google Gemini (free tier key from Google AI Studio)
+    # anthropic -> Claude (paid, prepaid credits)
+    # offline   -> deterministic extractive baseline, no API, no cost
+    llm_provider: Literal["gemini", "anthropic", "offline"] = "offline"
+    gemini_api_key: str = ""
+    gemini_model: str = "gemini-2.5-flash"
+    anthropic_api_key: str = ""
+    anthropic_model: str = "claude-haiku-4-5"
+    llm_temperature: float = 0.0
+
+    # ---------- Embeddings (dense retrieval) ----------
+    # minilm  -> all-MiniLM-L6-v2 via Chroma's bundled ONNX runtime (384-dim, local, free)
+    # gemini  -> gemini-embedding-001 (768-dim requested, needs GEMINI_API_KEY)
+    # hashing -> feature-hashing bag of words (TEST ONLY: no semantics, no download)
+    embedding_provider: Literal["minilm", "gemini", "hashing"] = "minilm"
+    gemini_embedding_model: str = "gemini-embedding-001"
+    embedding_dim_gemini: int = 768
+
+    # ---------- Vector store ----------
+    vector_backend: Literal["chroma", "pgvector"] = "chroma"
+    database_url: str = "postgresql://postgres:devpassword123@localhost:5432/docintel_db"
+
+    # ---------- Retrieval ----------
+    candidate_pool: int = 10        # how many results each engine returns before fusion
+    rrf_k: int = 60                 # RRF smoothing constant
+    default_top_k: int = 3
+    reranker_model: str = "cross-encoder/ms-marco-MiniLM-L-6-v2"
+
+    # ---------- Guardrails ----------
+    min_claim_overlap: float = 0.35   # verifier: share of claim keywords found in cited chunk
+    offline_min_overlap: float = 0.5  # offline baseline refuses below this question/evidence overlap
+
+    def chroma_dir(self) -> Path:
+        # Separate folders per embedding model, so 384-dim and 768-dim vectors never mix.
+        return self.data_dir / "chroma_db" / self.embedding_provider
+
+    def chunks_path(self) -> Path:
+        return self.data_dir / "processed" / "chunks.json"
+
+    def raw_dir(self) -> Path:
+        return self.data_dir / "raw"
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

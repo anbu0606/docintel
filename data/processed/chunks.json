@@ -1,0 +1,422 @@
+[
+  {
+    "chunk_id": "04f05cbb43b8",
+    "doc_id": "backup_disaster_recovery.md",
+    "section_title": "Backup, Restore & Disaster Recovery Policy (DR-POL-220) > 1. Recovery Objectives > 1.1 Recovery Tiers (RPO and RTO)",
+    "section_number": "1.1",
+    "content": "- Tier-1 systems (payments, authentication, customer ledger): Recovery Point Objective (RPO) of 5 minutes and Recovery Time Objective (RTO) of 1 hour.\n- Tier-2 systems (internal APIs, reporting databases): RPO of 1 hour and RTO of 4 hours.\n- Tier-3 systems (analytics sandboxes, development tooling): RPO of 24 hours and RTO of 72 hours.\n- The data owner assigns each system's tier during the architecture review, and the tier is recorded in the service catalogue.",
+    "char_count": 464,
+    "token_estimate": 116,
+    "metadata": {
+      "source_type": "markdown",
+      "is_subdivided": false,
+      "part_number": 1
+    }
+  },
+  {
+    "chunk_id": "0d782a289706",
+    "doc_id": "backup_disaster_recovery.md",
+    "section_title": "Backup, Restore & Disaster Recovery Policy (DR-POL-220) > 2. Backup Standards > 2.1 Backup Schedule & Retention",
+    "section_number": "2.1",
+    "content": "- Tier-1 databases use continuous point-in-time recovery with transaction logs shipped every 5 minutes, plus a full snapshot every 24 hours.\n- Tier-2 databases take an automated full snapshot every 24 hours and incremental backups every hour.\n- Daily snapshots are retained for 35 days. Monthly snapshots are retained for 12 months.\n- Backups of financial records follow the 7-year retention rule defined in the Enterprise Cloud Security Standard and are stored in an immutable vault.",
+    "char_count": 484,
+    "token_estimate": 121,
+    "metadata": {
+      "source_type": "markdown",
+      "is_subdivided": false,
+      "part_number": 1
+    }
+  },
+  {
+    "chunk_id": "069257b2036d",
+    "doc_id": "backup_disaster_recovery.md",
+    "section_title": "Backup, Restore & Disaster Recovery Policy (DR-POL-220) > 2. Backup Standards > 2.2 Backup Encryption & Isolation",
+    "section_number": "2.2",
+    "content": "- All backups are encrypted with a Customer-Managed Key (CMK) that is separate from the key used for the primary database.\n- Backup copies are replicated to a second region (Sydney primary, Melbourne secondary) and to a dedicated backup account that production engineers cannot write to.\n- Deleting a backup vault requires approval from two members of the security team.",
+    "char_count": 370,
+    "token_estimate": 92,
+    "metadata": {
+      "source_type": "markdown",
+      "is_subdivided": false,
+      "part_number": 1
+    }
+  },
+  {
+    "chunk_id": "7f0f810a3f1a",
+    "doc_id": "backup_disaster_recovery.md",
+    "section_title": "Backup, Restore & Disaster Recovery Policy (DR-POL-220) > 3. Restore & Disaster Recovery Operations > 3.1 Restore Testing",
+    "section_number": "3.1",
+    "content": "- A random sample of Tier-1 and Tier-2 backups is restored into an isolated environment every month to prove recoverability.\n- A restore test fails if the restored data is older than the system's RPO or if the restore takes longer than the system's RTO.\n- Error Code `BKP-RST-517`: Emitted when a restore job cannot decrypt a backup because the backup CMK is disabled or the restore role lacks `kms:Decrypt` permission.",
+    "char_count": 419,
+    "token_estimate": 104,
+    "metadata": {
+      "source_type": "markdown",
+      "is_subdivided": false,
+      "part_number": 1
+    }
+  },
+  {
+    "chunk_id": "9a44745e1ea2",
+    "doc_id": "backup_disaster_recovery.md",
+    "section_title": "Backup, Restore & Disaster Recovery Policy (DR-POL-220) > 3. Restore & Disaster Recovery Operations > 3.2 Disaster Recovery Drills & Failover",
+    "section_number": "3.2",
+    "content": "- A full regional failover drill is performed twice a year, in March and September.\n- Regional failover is declared by the incident commander and must not be triggered automatically.\n- DNS failover to the secondary region uses a record TTL of 60 seconds so clients switch within roughly one minute.\n- After a real failover, a blameless post-incident review is required within 5 business days.",
+    "char_count": 392,
+    "token_estimate": 98,
+    "metadata": {
+      "source_type": "markdown",
+      "is_subdivided": false,
+      "part_number": 1
+    }
+  },
+  {
+    "chunk_id": "508aa4306c22",
+    "doc_id": "cloud_security_standard.md",
+    "section_title": "Enterprise Cloud Security & Compliance Standard (SEC-STD-2026) > 1. Executive Summary & Governance Scope",
+    "section_number": "1",
+    "content": "This document outlines the mandatory information security controls for all production microservices and cloud workloads deployed across AWS and Microsoft Azure environments. Compliance is enforced continuously via automated policy agents. Any non-compliant resource will trigger an immediate quarantine workflow.",
+    "char_count": 312,
+    "token_estimate": 78,
+    "metadata": {
+      "source_type": "markdown",
+      "is_subdivided": false,
+      "part_number": 1
+    }
+  },
+  {
+    "chunk_id": "6012628ff4f8",
+    "doc_id": "cloud_security_standard.md",
+    "section_title": "Enterprise Cloud Security & Compliance Standard (SEC-STD-2026) > 2. Identity & Access Management (IAM) Policy > 2.1 Least Privilege and Role Delegation",
+    "section_number": "2.1",
+    "content": "- Direct user access to production environments is strictly prohibited. All access must be brokered via Identity Provider (IdP) federation using Single Sign-On (SSO) with Multi-Factor Authentication (MFA).\n- Cross-account access must utilize temporary STS AssumeRole credentials with an external ID.\n- The maximum session duration for standard developer roles is 60 minutes. Elevated break-glass administrative roles are capped at a maximum session duration of 15 minutes.\n- Service-to-service communication must authenticate using mTLS or short-lived asymmetric JWT tokens signed by the internal Vault service.\n- Error Code `SEC-AUTH-401`: Emitted when an expired or malformed JWT token is presented at the API Gateway.\n- Error Code `SEC-AUTH-403`: Emitted when an authenticated caller attempts to access a resource outside their explicit RBAC entitlement scope.",
+    "char_count": 863,
+    "token_estimate": 215,
+    "metadata": {
+      "source_type": "markdown",
+      "is_subdivided": false,
+      "part_number": 1
+    }
+  },
+  {
+    "chunk_id": "c929f2a289ec",
+    "doc_id": "cloud_security_standard.md",
+    "section_title": "Enterprise Cloud Security & Compliance Standard (SEC-STD-2026) > 2. Identity & Access Management (IAM) Policy > 2.2 API Key Governance and Invalidation",
+    "section_number": "2.2",
+    "content": "- Hardcoding API keys or secrets in source code, Docker images, or environment variables is a Severity 1 violation.\n- All secrets must be loaded at runtime from AWS Secrets Manager or Azure Key Vault with automatic rotation enabled.\n- Compromised credentials must be revoked immediately, and associated audit logs must be placed under legal hold for 180 days.",
+    "char_count": 359,
+    "token_estimate": 89,
+    "metadata": {
+      "source_type": "markdown",
+      "is_subdivided": false,
+      "part_number": 1
+    }
+  },
+  {
+    "chunk_id": "011e99a4f18d",
+    "doc_id": "cloud_security_standard.md",
+    "section_title": "Enterprise Cloud Security & Compliance Standard (SEC-STD-2026) > 3. Cryptography & Data Protection > 3.1 Encryption at Rest (KMS & CMK)",
+    "section_number": "3.1",
+    "content": "- All persistent storage layers (including Amazon S3 buckets, EBS volumes, Azure Blob storage, and RDS PostgreSQL databases) must be encrypted at rest using Customer-Managed Keys (CMK) via AWS KMS or Azure Key Vault.\n- AWS-managed default keys (`aws/s3`) are not permitted for Tier-1 or Tier-2 production data.\n- The cryptographic algorithm standard is AES-256 with Galois/Counter Mode (GCM).\n- Key rotation is enforced automatically by the security control plane every 365 calendar days.\n- Error Code `ERR-KMS-009`: Emitted when a decryption request fails due to a disabled key, expired key rotation, or unauthorized principal.",
+    "char_count": 628,
+    "token_estimate": 157,
+    "metadata": {
+      "source_type": "markdown",
+      "is_subdivided": false,
+      "part_number": 1
+    }
+  },
+  {
+    "chunk_id": "9bc9343c54dc",
+    "doc_id": "cloud_security_standard.md",
+    "section_title": "Enterprise Cloud Security & Compliance Standard (SEC-STD-2026) > 3. Cryptography & Data Protection > 3.2 Encryption in Transit & Network Perimeter",
+    "section_number": "3.2",
+    "content": "- All public ingress endpoints must terminate on an Application Load Balancer (ALB) or Cloudflare edge supporting TLS 1.3 exclusively. TLS 1.0, 1.1, and 1.2 are rejected at the edge.\n- Inter-service backend traffic between microservices must use mutual TLS (mTLS) with internal PKI certificate renewal every 30 days.\n- Database subnets must reside in isolated private VPC subnets with no internet gateway (IGW) or NAT gateway routes attached. Access is granted only through PrivateLink endpoints.",
+    "char_count": 496,
+    "token_estimate": 124,
+    "metadata": {
+      "source_type": "markdown",
+      "is_subdivided": false,
+      "part_number": 1
+    }
+  },
+  {
+    "chunk_id": "1bd6aef49482",
+    "doc_id": "cloud_security_standard.md",
+    "section_title": "Enterprise Cloud Security & Compliance Standard (SEC-STD-2026) > 4. Audit Logging, Telemetry & Retention Requirements > 4.1 Log Ingestion & Immutability",
+    "section_number": "4.1",
+    "content": "- AWS CloudTrail and Azure Activity Logs must be enabled across all active regions and streamed to a centralized security monitoring account.\n- Centralized log storage buckets must enforce S3 Object Lock in Compliance Mode with Multi-Factor Authentication (MFA) delete enabled.\n- Application access logs must be retained for a minimum of 90 days in hot storage and 365 days in warm archive.\n- Financial records, transaction audit trails, and customer authentication logs must be retained for exactly 7 years (2,555 days) to comply with statutory audit regulations.\n- Alert Code `AUD-WARN-044`: Triggered when an S3 bucket policy alteration is attempted on an immutable audit bucket.",
+    "char_count": 682,
+    "token_estimate": 170,
+    "metadata": {
+      "source_type": "markdown",
+      "is_subdivided": false,
+      "part_number": 1
+    }
+  },
+  {
+    "chunk_id": "8ed374a8c10f",
+    "doc_id": "developer_api_guide.md",
+    "section_title": "Developer Microservices & Ingestion API Specification (API-SPEC-204) > 1. Request Protocol & Header Governance > 1.1 Mandatory Headers for All Requests",
+    "section_number": "1.1",
+    "content": "Every HTTP request dispatched to the internal API Gateway must provide the following standard headers:\n- `Authorization`: `Bearer <jwt_token>` containing a valid RSA-signed authentication token.\n- `X-Correlation-Id`: A RFC 4122 compliant UUID v4 used by OpenTelemetry to trace requests across microservice boundaries.\n- `Content-Type`: Must be `application/json; charset=utf-8`.\n- If `X-Correlation-Id` is missing from an incoming request, the gateway generates a fresh UUID and attaches it before routing downstream.",
+    "char_count": 517,
+    "token_estimate": 129,
+    "metadata": {
+      "source_type": "markdown",
+      "is_subdivided": false,
+      "part_number": 1
+    }
+  },
+  {
+    "chunk_id": "688c2330fc71",
+    "doc_id": "developer_api_guide.md",
+    "section_title": "Developer Microservices & Ingestion API Specification (API-SPEC-204) > 1. Request Protocol & Header Governance > 1.2 Idempotency Key Semantics",
+    "section_number": "1.2",
+    "content": "- All mutation endpoints (`POST`, `PUT`, `PATCH`) must supply an `X-Idempotency-Key` header with a client-generated unique string (e.g., UUID or hash of business payload).\n- Idempotency records are cached in Redis with a Time-To-Live (TTL) of 24 hours (86,400 seconds).\n- If a client retries a mutation with an identical idempotency key that has already completed successfully, the gateway returns the stored response immediately with HTTP status `200 OK` and includes the response header `X-Cache-Lookup: IDEMPOTENT-HIT`.\n- Error Code `ERR-INGEST-704`: Emitted if a duplicate idempotency key is submitted while the initial transaction is still actively processing in a worker thread.",
+    "char_count": 684,
+    "token_estimate": 171,
+    "metadata": {
+      "source_type": "markdown",
+      "is_subdivided": false,
+      "part_number": 1
+    }
+  },
+  {
+    "chunk_id": "66fd6133203b",
+    "doc_id": "developer_api_guide.md",
+    "section_title": "Developer Microservices & Ingestion API Specification (API-SPEC-204) > 2. Pagination & Data Streaming Standards > 2.1 Cursor-Based Keyset Pagination",
+    "section_number": "2.1",
+    "content": "- All list and query endpoints returning collections must use cursor-based pagination. Offset-based (`LIMIT/OFFSET`) pagination is prohibited due to performance degradation at depth.\n- Default page size is `limit=20` items. Maximum permissible page size is `limit=100` items.\n- The response envelope must include:\n  ```json\n  {\n    \"items\": [...],\n    \"pagination\": {\n      \"has_more\": true,\n      \"next_cursor\": \"eyJpZCI6IDE4NDk5MiwgInRzIjogMTcxOTIwMH0=\"\n    }\n  }\n  ```\n- To fetch the subsequent page, the client must pass the exact opaque string in the query parameter `?cursor=<next_cursor>`.",
+    "char_count": 596,
+    "token_estimate": 149,
+    "metadata": {
+      "source_type": "markdown",
+      "is_subdivided": false,
+      "part_number": 1
+    }
+  },
+  {
+    "chunk_id": "731279108ef8",
+    "doc_id": "developer_api_guide.md",
+    "section_title": "Developer Microservices & Ingestion API Specification (API-SPEC-204) > 3. Error Handling Contract (RFC 7807)",
+    "section_number": "3",
+    "content": "- All error responses strictly conform to RFC 7807 Problem Details.\n- The standard error payload schema is:\n  ```json\n  {\n    \"type\": \"https://api.internal/errors/validation-failure\",\n    \"title\": \"Invalid Request Payload\",\n    \"status\": 422,\n    \"detail\": \"The field 'retention_days' must be an integer between 30 and 2555.\",\n    \"error_code\": \"ERR-INGEST-701\",\n    \"correlation_id\": \"c8d62b6a-8b83-4908-9df2-04e3b7bca061\",\n    \"timestamp\": \"2026-09-06T12:00:00Z\"\n  }\n  ```\n- Error Code `ERR-INGEST-701`: Schema validation error where one or more payload fields fail type checks or business constraints.",
+    "char_count": 604,
+    "token_estimate": 151,
+    "metadata": {
+      "source_type": "markdown",
+      "is_subdivided": false,
+      "part_number": 1
+    }
+  },
+  {
+    "chunk_id": "d194f9b35c21",
+    "doc_id": "developer_api_guide.md",
+    "section_title": "Developer Microservices & Ingestion API Specification (API-SPEC-204) > 4. Client Resiliency & Exponential Backoff",
+    "section_number": "4",
+    "content": "- When encountering HTTP `429 Too Many Requests` or transient `503 Service Unavailable` responses, client SDKs must implement truncated exponential backoff with full jitter.\n- The mathematical backoff formula is:\n  `wait_seconds = min(max_backoff, base_interval * (2 ** retry_attempt)) * random_jitter(0.5, 1.5)`\n- Configuration recommendations:\n  - `base_interval`: 0.1 seconds (100 ms)\n  - `max_backoff`: 10.0 seconds\n  - `max_retries`: 4 attempts before escalating to an unrecoverable failure.",
+    "char_count": 496,
+    "token_estimate": 124,
+    "metadata": {
+      "source_type": "markdown",
+      "is_subdivided": false,
+      "part_number": 1
+    }
+  },
+  {
+    "chunk_id": "196b9e8f2fa1",
+    "doc_id": "observability_alerting_standard.md",
+    "section_title": "Observability, Monitoring & Alerting Standard (OBS-STD-310) > 1. Telemetry Collection > 1.1 Metrics Collection & Retention",
+    "section_number": "1.1",
+    "content": "- Every production service must expose Prometheus-compatible metrics on the `/metrics` endpoint, scraped every 15 seconds.\n- The four golden signals (latency, traffic, errors, saturation) are mandatory for every customer-facing service.\n- Raw metrics are retained at full resolution for 15 days, then downsampled to 5-minute resolution and kept for 13 months.\n- Metric names must follow the pattern `<team>_<service>_<measurement>_<unit>`, for example `payments_api_request_duration_seconds`.",
+    "char_count": 492,
+    "token_estimate": 123,
+    "metadata": {
+      "source_type": "markdown",
+      "is_subdivided": false,
+      "part_number": 1
+    }
+  },
+  {
+    "chunk_id": "aeacacbc8a0b",
+    "doc_id": "observability_alerting_standard.md",
+    "section_title": "Observability, Monitoring & Alerting Standard (OBS-STD-310) > 1. Telemetry Collection > 1.2 Structured Logging Requirements",
+    "section_number": "1.2",
+    "content": "- Application logs must be emitted as single-line JSON with the fields `timestamp`, `level`, `service`, `correlation_id` and `message`.\n- Permitted log levels are `DEBUG`, `INFO`, `WARN`, `ERROR` and `FATAL`. `DEBUG` logging is disabled in production by default and may be enabled for at most 4 hours during an active investigation.\n- Logs must never contain secrets, full payment card numbers or raw authentication tokens. Detected secrets are redacted by the log pipeline and raise alert `OBS-SEC-207`.",
+    "char_count": 504,
+    "token_estimate": 126,
+    "metadata": {
+      "source_type": "markdown",
+      "is_subdivided": false,
+      "part_number": 1
+    }
+  },
+  {
+    "chunk_id": "8bb16e1fde77",
+    "doc_id": "observability_alerting_standard.md",
+    "section_title": "Observability, Monitoring & Alerting Standard (OBS-STD-310) > 1. Telemetry Collection > 1.3 Distributed Tracing",
+    "section_number": "1.3",
+    "content": "- All services propagate W3C Trace Context headers and export spans through OpenTelemetry.\n- The default head-based trace sampling rate is 10% of requests. Requests that return an HTTP 5xx error are always sampled at 100%.\n- Trace data is retained for 7 days.",
+    "char_count": 259,
+    "token_estimate": 64,
+    "metadata": {
+      "source_type": "markdown",
+      "is_subdivided": false,
+      "part_number": 1
+    }
+  },
+  {
+    "chunk_id": "02be282984b6",
+    "doc_id": "observability_alerting_standard.md",
+    "section_title": "Observability, Monitoring & Alerting Standard (OBS-STD-310) > 2. Alerting Policy > 2.1 Alert Thresholds",
+    "section_number": "2.1",
+    "content": "- A warning alert fires when a service's HTTP 5xx error rate exceeds 1% over a 5-minute window.\n- A critical alert fires when the HTTP 5xx error rate exceeds 5% over a 5-minute window, or when the service fails its health check for 3 consecutive minutes.\n- CPU saturation above 85% for 10 minutes raises a capacity warning.\n- Error Code `OBS-ALRT-112`: Emitted when an alert rule fails to evaluate because its underlying metric has stopped reporting (a \"dead man's switch\" condition).",
+    "char_count": 484,
+    "token_estimate": 121,
+    "metadata": {
+      "source_type": "markdown",
+      "is_subdivided": false,
+      "part_number": 1
+    }
+  },
+  {
+    "chunk_id": "9e5eac27bbac",
+    "doc_id": "observability_alerting_standard.md",
+    "section_title": "Observability, Monitoring & Alerting Standard (OBS-STD-310) > 2. Alerting Policy > 2.2 SLO Burn-Rate Alerts",
+    "section_number": "2.2",
+    "content": "- Every customer-facing service defines a Service Level Objective (SLO) and an error budget.\n- A fast-burn alert pages the on-call engineer when 2% of the monthly error budget is consumed within 1 hour (a burn rate of 14.4).\n- A slow-burn alert opens a ticket when 10% of the monthly error budget is consumed within 3 days.",
+    "char_count": 323,
+    "token_estimate": 80,
+    "metadata": {
+      "source_type": "markdown",
+      "is_subdivided": false,
+      "part_number": 1
+    }
+  },
+  {
+    "chunk_id": "81f17534c88e",
+    "doc_id": "observability_alerting_standard.md",
+    "section_title": "Observability, Monitoring & Alerting Standard (OBS-STD-310) > 3. On-Call & Escalation > 3.1 On-Call Rotation",
+    "section_number": "3.1",
+    "content": "- Each service team runs a weekly on-call rotation with one primary and one secondary engineer. Rotations hand over every Monday at 10:00 AM AEST.\n- The primary on-call must acknowledge a page within 5 minutes. If the page is not acknowledged within 5 minutes it escalates to the secondary, and after a further 10 minutes to the engineering manager.\n- On-call engineers receive a time-in-lieu allowance of 4 hours for every overnight page that requires more than 30 minutes of work.",
+    "char_count": 482,
+    "token_estimate": 120,
+    "metadata": {
+      "source_type": "markdown",
+      "is_subdivided": false,
+      "part_number": 1
+    }
+  },
+  {
+    "chunk_id": "c5c94e71ad39",
+    "doc_id": "observability_alerting_standard.md",
+    "section_title": "Observability, Monitoring & Alerting Standard (OBS-STD-310) > 3. On-Call & Escalation > 3.2 Dashboards & Runbooks",
+    "section_number": "3.2",
+    "content": "- Every alert must link to a runbook that describes the symptom, likely causes, diagnostic queries and mitigation steps.\n- Alerts without a linked runbook are rejected by the alerting configuration linter with error code `OBS-LINT-031`.",
+    "char_count": 236,
+    "token_estimate": 59,
+    "metadata": {
+      "source_type": "markdown",
+      "is_subdivided": false,
+      "part_number": 1
+    }
+  },
+  {
+    "chunk_id": "4fc0a038c9da",
+    "doc_id": "platform_sla_operations.md",
+    "section_title": "Platform Reliability, Incident Response & SLA Playbook (OPS-SOP-501) > 1. Service Level Agreements (SLAs) & Performance Targets > 1.1 Uptime Commitments & Maintenance Windows",
+    "section_number": "1.1",
+    "content": "- The platform guarantees a monthly uptime commitment of 99.95% availability for all customer-facing API endpoints.\n- Planned maintenance must be scheduled during the designated maintenance window on Sundays between 02:00 AM and 04:00 AM AEST.\n- Customers must receive at least 72 hours written notice prior to any scheduled maintenance that could impact availability.",
+    "char_count": 368,
+    "token_estimate": 92,
+    "metadata": {
+      "source_type": "markdown",
+      "is_subdivided": false,
+      "part_number": 1
+    }
+  },
+  {
+    "chunk_id": "760dbb1ede21",
+    "doc_id": "platform_sla_operations.md",
+    "section_title": "Platform Reliability, Incident Response & SLA Playbook (OPS-SOP-501) > 1. Service Level Agreements (SLAs) & Performance Targets > 1.2 Latency Thresholds (P50, P95, P99)",
+    "section_number": "1.2",
+    "content": "- Read Endpoints (GET queries): P50 latency must remain below 80 milliseconds. P95 latency must remain below 200 milliseconds. P99 latency must not exceed 500 milliseconds under standard load.\n- Mutation Endpoints (POST/PUT ingestion): P50 latency must remain below 250 milliseconds. P95 latency must remain below 500 milliseconds.\n- Any microservice exceeding P95 latency of 750 milliseconds for 3 consecutive 5-minute sampling intervals will trigger an automated scaling event.",
+    "char_count": 479,
+    "token_estimate": 119,
+    "metadata": {
+      "source_type": "markdown",
+      "is_subdivided": false,
+      "part_number": 1
+    }
+  },
+  {
+    "chunk_id": "ec1384b7978e",
+    "doc_id": "platform_sla_operations.md",
+    "section_title": "Platform Reliability, Incident Response & SLA Playbook (OPS-SOP-501) > 2. Incident Management & Severity Tiers > 2.1 Severity Classification Matrix",
+    "section_number": "2.1",
+    "content": "- **Severity 1 (P1 - Critical Outage):** Complete service unavailability or critical data corruption affecting more than 10% of active tenant traffic. Maximum initial response time is 15 minutes. Automated PagerDuty escalation triggers the incident commander and an executive bridge.\n- **Severity 2 (P2 - Major Degradation):** Core business feature inoperable with no immediate operational workaround, affecting between 1% and 10% of tenants. Maximum response time is 30 minutes.\n- **Severity 3 (P3 - Minor Disruption):** Non-critical feature failure with an existing functional workaround, or performance degradation within acceptable bounds. Maximum response time is 4 business hours.\n- **Severity 4 (P4 - Informational / Cosmetic):** Documentation errors, minor UI inconsistencies, or feature enhancement requests. Handled within regular sprint cycles.",
+    "char_count": 855,
+    "token_estimate": 213,
+    "metadata": {
+      "source_type": "markdown",
+      "is_subdivided": false,
+      "part_number": 1
+    }
+  },
+  {
+    "chunk_id": "526b7f8dc247",
+    "doc_id": "platform_sla_operations.md",
+    "section_title": "Platform Reliability, Incident Response & SLA Playbook (OPS-SOP-501) > 2. Incident Management & Severity Tiers > 2.2 Post-Incident Review (PIR) Timeline",
+    "section_number": "2.2",
+    "content": "- A blameless Post-Incident Review (PIR) is mandatory for all P1 and P2 incidents.\n- The preliminary incident timeline must be distributed within 24 hours of incident resolution.\n- The completed PIR document containing root cause analysis (RCA), contributing factors, and preventative action items must be signed off within 5 business days.",
+    "char_count": 340,
+    "token_estimate": 85,
+    "metadata": {
+      "source_type": "markdown",
+      "is_subdivided": false,
+      "part_number": 1
+    }
+  },
+  {
+    "chunk_id": "0f3fa2816e6b",
+    "doc_id": "platform_sla_operations.md",
+    "section_title": "Platform Reliability, Incident Response & SLA Playbook (OPS-SOP-501) > 3. Resilience Engineering: Circuit Breakers & Traffic Shaping > 3.1 Downstream Circuit Breaker Configuration",
+    "section_number": "3.1",
+    "content": "- All HTTP clients calling downstream services or external LLM providers must wrap requests in an active circuit breaker.\n- The failure threshold is configured via parameter `CB_FAIL_THRESHOLD=5` consecutive 5xx errors or network timeouts within a 10-second rolling window.\n- When tripped to the Open state, all requests fail fast immediately, returning fallback cached data or an HTTP 503 error without hitting the downstream service.\n- The circuit breaker remains Open for a cooldown period of 30 seconds before transitioning to the Half-Open state.\n- In the Half-Open state, 10% of incoming probe requests are sent to the downstream dependency. If 3 consecutive probes succeed, the circuit resets to Closed.",
+    "char_count": 710,
+    "token_estimate": 177,
+    "metadata": {
+      "source_type": "markdown",
+      "is_subdivided": false,
+      "part_number": 1
+    }
+  },
+  {
+    "chunk_id": "0ce17fd02795",
+    "doc_id": "platform_sla_operations.md",
+    "section_title": "Platform Reliability, Incident Response & SLA Playbook (OPS-SOP-501) > 3. Resilience Engineering: Circuit Breakers & Traffic Shaping > 3.2 Ingress Rate Limiting & Quotas",
+    "section_number": "3.2",
+    "content": "- API ingress enforces rate limiting using a distributed Redis token bucket algorithm.\n- Standard Tier API keys are capped at 100 requests per minute (RPM) with a burst capacity of 20 tokens.\n- Enterprise Tier API keys are allocated 1,000 requests per minute (RPM) with a burst capacity of 100 tokens.\n- When an account exceeds its quota, the gateway immediately returns `HTTP 429 Too Many Requests` with a `Retry-After: <seconds>` response header.\n- Throttling metrics are tracked under metric identifier `METRIC-RL-429-THROTTLE`.",
+    "char_count": 531,
+    "token_estimate": 132,
+    "metadata": {
+      "source_type": "markdown",
+      "is_subdivided": false,
+      "part_number": 1
+    }
+  },
+  {
+    "chunk_id": "050ce1a2a0fa",
+    "doc_id": "platform_sla_operations.md",
+    "section_title": "Platform Reliability, Incident Response & SLA Playbook (OPS-SOP-501) > 4. Canary Deployments & Automated Rollback Criteria",
+    "section_number": "4",
+    "content": "- New service versions are deployed using a canary rollout pattern: 5% of production traffic for 15 minutes, stepping to 25% for 30 minutes, before 100% cutover.\n- Automated rollback is immediately executed by the deployment controller if:\n  1. The canary HTTP 5xx error rate exceeds 0.5% over a 5-minute rolling window.\n  2. The canary P95 latency increases by more than 25% compared to the baseline stable version.\n- Automated rollback completes within 60 seconds with zero operator intervention required.",
+    "char_count": 507,
+    "token_estimate": 126,
+    "metadata": {
+      "source_type": "markdown",
+      "is_subdivided": false,
+      "part_number": 1
+    }
+  }
+]

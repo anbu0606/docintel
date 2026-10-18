@@ -1,0 +1,15 @@
+# secrets
+.env
+# python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+# generated vector indexes (rebuilt from chunks.json in seconds)
+data/chroma_db/
+# editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

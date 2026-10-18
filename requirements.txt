@@ -1,0 +1,25 @@
+# Core service (tested with Python 3.11-3.13)
+fastapi>=0.115,<1
+uvicorn[standard]>=0.32
+pydantic>=2.10,<3
+pydantic-settings>=2.6
+python-dotenv>=1.0
+numpy>=1.26
+
+# Retrieval
+chromadb>=1.0,<2          # embedded vector DB + bundled ONNX all-MiniLM-L6-v2
+rank-bm25==0.2.2          # BM25 Okapi
+psycopg[binary]>=3.2      # PostgreSQL driver (pgvector backend)
+pgvector>=0.3             # pgvector type adapter for psycopg
+
+# Ingestion
+pypdf>=5.1
+
+# LLM providers (pick one with LLM_PROVIDER)
+google-genai>=1.0         # Gemini (free tier)
+anthropic>=0.40           # Claude (paid)
+
+# UI + tests
+streamlit>=1.40
+pytest>=8.3
+httpx>=0.27

@@ -1,0 +1,596 @@
+[
+  {
+    "id": "s01",
+    "tier": "single_hop",
+    "query_type": "exact_identifier",
+    "question": "What does error code ERR-KMS-009 indicate?",
+    "expected_sections": [
+      "cloud_security_standard.md#3.1"
+    ],
+    "match": "any",
+    "reference_answer": "ERR-KMS-009 is emitted when a decryption request fails because of a disabled key, an expired key rotation, or an unauthorized principal.",
+    "answer_keywords": [
+      "decryption request fails"
+    ],
+    "is_answerable": true
+  },
+  {
+    "id": "s02",
+    "tier": "single_hop",
+    "query_type": "exact_identifier",
+    "question": "When is SEC-AUTH-403 emitted?",
+    "expected_sections": [
+      "cloud_security_standard.md#2.1"
+    ],
+    "match": "any",
+    "reference_answer": "When an authenticated caller tries to access a resource outside their explicit RBAC entitlement scope.",
+    "answer_keywords": [
+      "RBAC entitlement"
+    ],
+    "is_answerable": true
+  },
+  {
+    "id": "s03",
+    "tier": "single_hop",
+    "query_type": "exact_identifier",
+    "question": "What is CB_FAIL_THRESHOLD configured to?",
+    "expected_sections": [
+      "platform_sla_operations.md#3.1"
+    ],
+    "match": "any",
+    "reference_answer": "5 consecutive 5xx errors or network timeouts within a 10-second rolling window.",
+    "answer_keywords": [
+      "5",
+      "consecutive"
+    ],
+    "is_answerable": true
+  },
+  {
+    "id": "s04",
+    "tier": "single_hop",
+    "query_type": "exact_identifier",
+    "question": "What does ERR-INGEST-704 mean?",
+    "expected_sections": [
+      "developer_api_guide.md#1.2"
+    ],
+    "match": "any",
+    "reference_answer": "A duplicate idempotency key was submitted while the first transaction is still processing.",
+    "answer_keywords": [
+      "duplicate idempotency key"
+    ],
+    "is_answerable": true
+  },
+  {
+    "id": "s05",
+    "tier": "single_hop",
+    "query_type": "exact_identifier",
+    "question": "What triggers alert code AUD-WARN-044?",
+    "expected_sections": [
+      "cloud_security_standard.md#4.1"
+    ],
+    "match": "any",
+    "reference_answer": "An attempt to alter the bucket policy of an immutable audit S3 bucket.",
+    "answer_keywords": [
+      "bucket policy"
+    ],
+    "is_answerable": true
+  },
+  {
+    "id": "s06",
+    "tier": "single_hop",
+    "query_type": "exact_identifier",
+    "question": "What causes error BKP-RST-517?",
+    "expected_sections": [
+      "backup_disaster_recovery.md#3.1"
+    ],
+    "match": "any",
+    "reference_answer": "A restore job cannot decrypt a backup because the backup CMK is disabled or the restore role lacks kms:Decrypt.",
+    "answer_keywords": [
+      "decrypt"
+    ],
+    "is_answerable": true
+  },
+  {
+    "id": "s07",
+    "tier": "single_hop",
+    "query_type": "exact_identifier",
+    "question": "What is OBS-LINT-031?",
+    "expected_sections": [
+      "observability_alerting_standard.md#3.2"
+    ],
+    "match": "any",
+    "reference_answer": "The alerting linter error raised when an alert has no linked runbook.",
+    "answer_keywords": [
+      "runbook"
+    ],
+    "is_answerable": true
+  },
+  {
+    "id": "s08",
+    "tier": "single_hop",
+    "query_type": "natural_language",
+    "question": "How long can a developer stay signed in before their session ends?",
+    "expected_sections": [
+      "cloud_security_standard.md#2.1"
+    ],
+    "match": "any",
+    "reference_answer": "Standard developer role sessions last at most 60 minutes.",
+    "answer_keywords": [
+      "60 minutes"
+    ],
+    "is_answerable": true
+  },
+  {
+    "id": "s09",
+    "tier": "single_hop",
+    "query_type": "natural_language",
+    "question": "For how many years do we keep financial transaction audit trails?",
+    "expected_sections": [
+      "cloud_security_standard.md#4.1",
+      "backup_disaster_recovery.md#2.1"
+    ],
+    "match": "any",
+    "reference_answer": "Exactly 7 years (2,555 days).",
+    "answer_keywords": [
+      "7 years"
+    ],
+    "is_answerable": true
+  },
+  {
+    "id": "s10",
+    "tier": "single_hop",
+    "query_type": "natural_language",
+    "question": "How quickly must someone first respond to a critical outage that takes the whole service down?",
+    "expected_sections": [
+      "platform_sla_operations.md#2.1"
+    ],
+    "match": "any",
+    "reference_answer": "Within 15 minutes (Severity 1 / P1).",
+    "answer_keywords": [
+      "15 minutes"
+    ],
+    "is_answerable": true
+  },
+  {
+    "id": "s11",
+    "tier": "single_hop",
+    "query_type": "natural_language",
+    "question": "How long does the gateway remember a retry key for a POST request?",
+    "expected_sections": [
+      "developer_api_guide.md#1.2"
+    ],
+    "match": "any",
+    "reference_answer": "Idempotency records are cached for 24 hours (86,400 seconds).",
+    "answer_keywords": [
+      "24 hours"
+    ],
+    "is_answerable": true
+  },
+  {
+    "id": "s12",
+    "tier": "single_hop",
+    "query_type": "natural_language",
+    "question": "How many calls per minute is a standard customer key allowed to make?",
+    "expected_sections": [
+      "platform_sla_operations.md#3.2"
+    ],
+    "match": "any",
+    "reference_answer": "100 requests per minute with a burst capacity of 20 tokens.",
+    "answer_keywords": [
+      "100"
+    ],
+    "is_answerable": true
+  },
+  {
+    "id": "s13",
+    "tier": "single_hop",
+    "query_type": "natural_language",
+    "question": "How often are encryption keys automatically replaced?",
+    "expected_sections": [
+      "cloud_security_standard.md#3.1"
+    ],
+    "match": "any",
+    "reference_answer": "Every 365 calendar days.",
+    "answer_keywords": [
+      "365"
+    ],
+    "is_answerable": true
+  },
+  {
+    "id": "s14",
+    "tier": "single_hop",
+    "query_type": "natural_language",
+    "question": "What fraction of requests get traced by default?",
+    "expected_sections": [
+      "observability_alerting_standard.md#1.3"
+    ],
+    "match": "any",
+    "reference_answer": "10% (head-based sampling); 5xx requests are always sampled.",
+    "answer_keywords": [
+      "10%"
+    ],
+    "is_answerable": true
+  },
+  {
+    "id": "s15",
+    "tier": "single_hop",
+    "query_type": "natural_language",
+    "question": "How much data can the payments system afford to lose after a disaster?",
+    "expected_sections": [
+      "backup_disaster_recovery.md#1.1"
+    ],
+    "match": "any",
+    "reference_answer": "Payments is Tier-1, so the RPO is 5 minutes.",
+    "answer_keywords": [
+      "5 minutes"
+    ],
+    "is_answerable": true
+  },
+  {
+    "id": "m01",
+    "tier": "multi_hop",
+    "query_type": "multi_hop",
+    "question": "What is the P1 initial response time, and how soon must the preliminary incident timeline be distributed after resolution?",
+    "expected_sections": [
+      "platform_sla_operations.md#2.1",
+      "platform_sla_operations.md#2.2"
+    ],
+    "match": "all",
+    "reference_answer": "15 minutes; the preliminary timeline within 24 hours of resolution.",
+    "answer_keywords": [
+      "15 minutes",
+      "24 hours"
+    ],
+    "is_answerable": true
+  },
+  {
+    "id": "m02",
+    "tier": "multi_hop",
+    "query_type": "multi_hop",
+    "question": "Which header must a POST request carry for idempotency, and what HTTP status is returned when a client exceeds its rate limit?",
+    "expected_sections": [
+      "developer_api_guide.md#1.2",
+      "platform_sla_operations.md#3.2"
+    ],
+    "match": "all",
+    "reference_answer": "X-Idempotency-Key; HTTP 429 Too Many Requests.",
+    "answer_keywords": [
+      "X-Idempotency-Key",
+      "429"
+    ],
+    "is_answerable": true
+  },
+  {
+    "id": "m03",
+    "tier": "multi_hop",
+    "query_type": "multi_hop",
+    "question": "What encryption algorithm is required for data at rest, and which TLS version is allowed at the public edge?",
+    "expected_sections": [
+      "cloud_security_standard.md#3.1",
+      "cloud_security_standard.md#3.2"
+    ],
+    "match": "all",
+    "reference_answer": "AES-256 GCM at rest; TLS 1.3 only at the edge.",
+    "answer_keywords": [
+      "AES-256",
+      "TLS 1.3"
+    ],
+    "is_answerable": true
+  },
+  {
+    "id": "m04",
+    "tier": "multi_hop",
+    "query_type": "multi_hop",
+    "question": "How long are application access logs kept in hot storage, and how long is distributed trace data kept?",
+    "expected_sections": [
+      "cloud_security_standard.md#4.1",
+      "observability_alerting_standard.md#1.3"
+    ],
+    "match": "all",
+    "reference_answer": "Access logs 90 days hot; traces 7 days.",
+    "answer_keywords": [
+      "90 days",
+      "7 days"
+    ],
+    "is_answerable": true
+  },
+  {
+    "id": "m05",
+    "tier": "multi_hop",
+    "query_type": "multi_hop",
+    "question": "What are the RPO and RTO for Tier-1 systems, and how often are backups test-restored?",
+    "expected_sections": [
+      "backup_disaster_recovery.md#1.1",
+      "backup_disaster_recovery.md#3.1"
+    ],
+    "match": "all",
+    "reference_answer": "RPO 5 minutes, RTO 1 hour; a sample is restored every month.",
+    "answer_keywords": [
+      "5 minutes",
+      "1 hour",
+      "month"
+    ],
+    "is_answerable": true
+  },
+  {
+    "id": "m06",
+    "tier": "multi_hop",
+    "query_type": "multi_hop",
+    "question": "What is the P95 latency limit for read endpoints, and how big a P95 latency increase on a canary triggers rollback?",
+    "expected_sections": [
+      "platform_sla_operations.md#1.2",
+      "platform_sla_operations.md#4"
+    ],
+    "match": "all",
+    "reference_answer": "Below 200 milliseconds; more than 25% above baseline triggers rollback.",
+    "answer_keywords": [
+      "200 milliseconds",
+      "25%"
+    ],
+    "is_answerable": true
+  },
+  {
+    "id": "m07",
+    "tier": "multi_hop",
+    "query_type": "multi_hop",
+    "question": "How long does a tripped circuit breaker stay open, and what is the client SDK's maximum backoff?",
+    "expected_sections": [
+      "platform_sla_operations.md#3.1",
+      "developer_api_guide.md#4"
+    ],
+    "match": "all",
+    "reference_answer": "Open for 30 seconds; max backoff 10.0 seconds.",
+    "answer_keywords": [
+      "30 seconds",
+      "10"
+    ],
+    "is_answerable": true
+  },
+  {
+    "id": "m08",
+    "tier": "multi_hop",
+    "query_type": "multi_hop",
+    "question": "What 5xx error rate fires a critical alert, and what 5xx error rate on a canary triggers an automated rollback?",
+    "expected_sections": [
+      "observability_alerting_standard.md#2.1",
+      "platform_sla_operations.md#4"
+    ],
+    "match": "all",
+    "reference_answer": "Critical alert above 5% over 5 minutes; canary rollback above 0.5%.",
+    "answer_keywords": [
+      "5%",
+      "0.5%"
+    ],
+    "is_answerable": true
+  },
+  {
+    "id": "m09",
+    "tier": "multi_hop",
+    "query_type": "multi_hop",
+    "question": "Who must approve deleting a backup vault, and how long are audit logs for compromised credentials kept under legal hold?",
+    "expected_sections": [
+      "backup_disaster_recovery.md#2.2",
+      "cloud_security_standard.md#2.2"
+    ],
+    "match": "all",
+    "reference_answer": "Two members of the security team; legal hold for 180 days.",
+    "answer_keywords": [
+      "two members",
+      "180 days"
+    ],
+    "is_answerable": true
+  },
+  {
+    "id": "m10",
+    "tier": "multi_hop",
+    "query_type": "multi_hop",
+    "question": "What is the monthly uptime commitment, and at what error-budget burn does a fast-burn alert page on-call?",
+    "expected_sections": [
+      "platform_sla_operations.md#1.1",
+      "observability_alerting_standard.md#2.2"
+    ],
+    "match": "all",
+    "reference_answer": "99.95% uptime; fast-burn pages when 2% of the monthly budget burns within 1 hour.",
+    "answer_keywords": [
+      "99.95%",
+      "2%"
+    ],
+    "is_answerable": true
+  },
+  {
+    "id": "m11",
+    "tier": "multi_hop",
+    "query_type": "multi_hop",
+    "question": "How quickly must the primary on-call acknowledge a page, and what is the maximum initial response time for a P2 incident?",
+    "expected_sections": [
+      "observability_alerting_standard.md#3.1",
+      "platform_sla_operations.md#2.1"
+    ],
+    "match": "all",
+    "reference_answer": "Acknowledge within 5 minutes; P2 response within 30 minutes.",
+    "answer_keywords": [
+      "5 minutes",
+      "30 minutes"
+    ],
+    "is_answerable": true
+  },
+  {
+    "id": "m12",
+    "tier": "multi_hop",
+    "query_type": "multi_hop",
+    "question": "When is the planned maintenance window, and in which months are regional failover drills held?",
+    "expected_sections": [
+      "platform_sla_operations.md#1.1",
+      "backup_disaster_recovery.md#3.2"
+    ],
+    "match": "all",
+    "reference_answer": "Sundays 02:00-04:00 AM AEST; drills in March and September.",
+    "answer_keywords": [
+      "Sunday",
+      "March",
+      "September"
+    ],
+    "is_answerable": true
+  },
+  {
+    "id": "m13",
+    "tier": "multi_hop",
+    "query_type": "multi_hop",
+    "question": "Where must secrets be loaded from at runtime, and which alert fires if a secret is detected in application logs?",
+    "expected_sections": [
+      "cloud_security_standard.md#2.2",
+      "observability_alerting_standard.md#1.2"
+    ],
+    "match": "all",
+    "reference_answer": "AWS Secrets Manager or Azure Key Vault; alert OBS-SEC-207.",
+    "answer_keywords": [
+      "Secrets Manager",
+      "OBS-SEC-207"
+    ],
+    "is_answerable": true
+  },
+  {
+    "id": "m14",
+    "tier": "multi_hop",
+    "query_type": "multi_hop",
+    "question": "What is the default page size for list endpoints, and what burst capacity do Enterprise Tier API keys get?",
+    "expected_sections": [
+      "developer_api_guide.md#2.1",
+      "platform_sla_operations.md#3.2"
+    ],
+    "match": "all",
+    "reference_answer": "limit=20 by default; Enterprise burst capacity of 100 tokens.",
+    "answer_keywords": [
+      "20",
+      "100"
+    ],
+    "is_answerable": true
+  },
+  {
+    "id": "m15",
+    "tier": "multi_hop",
+    "query_type": "multi_hop",
+    "question": "How long are daily backup snapshots retained, and how long are raw metrics kept at full resolution?",
+    "expected_sections": [
+      "backup_disaster_recovery.md#2.1",
+      "observability_alerting_standard.md#1.1"
+    ],
+    "match": "all",
+    "reference_answer": "Daily snapshots 35 days; raw metrics 15 days.",
+    "answer_keywords": [
+      "35 days",
+      "15 days"
+    ],
+    "is_answerable": true
+  },
+  {
+    "id": "u01",
+    "tier": "unanswerable",
+    "query_type": "out_of_corpus",
+    "question": "What is the discount rate for AWS EC2 Spot instances in the Sydney region?",
+    "expected_sections": [],
+    "match": "none",
+    "reference_answer": "REFUSAL: the documents do not contain this information.",
+    "answer_keywords": [],
+    "is_answerable": false
+  },
+  {
+    "id": "u02",
+    "tier": "unanswerable",
+    "query_type": "out_of_corpus",
+    "question": "How do employees submit quarterly expense reimbursement receipts?",
+    "expected_sections": [],
+    "match": "none",
+    "reference_answer": "REFUSAL: the documents do not contain this information.",
+    "answer_keywords": [],
+    "is_answerable": false
+  },
+  {
+    "id": "u03",
+    "tier": "unanswerable",
+    "query_type": "near_miss",
+    "question": "What is the RTO for Tier-4 systems?",
+    "expected_sections": [],
+    "match": "none",
+    "reference_answer": "REFUSAL: the documents do not contain this information.",
+    "answer_keywords": [],
+    "is_answerable": false
+  },
+  {
+    "id": "u04",
+    "tier": "unanswerable",
+    "query_type": "near_miss",
+    "question": "What is the P99 latency limit for mutation endpoints?",
+    "expected_sections": [],
+    "match": "none",
+    "reference_answer": "REFUSAL: the documents do not contain this information.",
+    "answer_keywords": [],
+    "is_answerable": false
+  },
+  {
+    "id": "u05",
+    "tier": "unanswerable",
+    "query_type": "near_miss",
+    "question": "Which error code is emitted when an API key is rotated?",
+    "expected_sections": [],
+    "match": "none",
+    "reference_answer": "REFUSAL: the documents do not contain this information.",
+    "answer_keywords": [],
+    "is_answerable": false
+  },
+  {
+    "id": "u06",
+    "tier": "unanswerable",
+    "query_type": "near_miss",
+    "question": "How many days of annual leave do on-call engineers get?",
+    "expected_sections": [],
+    "match": "none",
+    "reference_answer": "REFUSAL: the documents do not contain this information.",
+    "answer_keywords": [],
+    "is_answerable": false
+  },
+  {
+    "id": "u07",
+    "tier": "unanswerable",
+    "query_type": "out_of_corpus",
+    "question": "Which Kubernetes version must production clusters run?",
+    "expected_sections": [],
+    "match": "none",
+    "reference_answer": "REFUSAL: the documents do not contain this information.",
+    "answer_keywords": [],
+    "is_answerable": false
+  },
+  {
+    "id": "u08",
+    "tier": "unanswerable",
+    "query_type": "near_miss",
+    "question": "What is the maximum request payload size in megabytes?",
+    "expected_sections": [],
+    "match": "none",
+    "reference_answer": "REFUSAL: the documents do not contain this information.",
+    "answer_keywords": [],
+    "is_answerable": false
+  },
+  {
+    "id": "u09",
+    "tier": "unanswerable",
+    "query_type": "out_of_corpus",
+    "question": "Who is the current CISO responsible for the security standard?",
+    "expected_sections": [],
+    "match": "none",
+    "reference_answer": "REFUSAL: the documents do not contain this information.",
+    "answer_keywords": [],
+    "is_answerable": false
+  },
+  {
+    "id": "u10",
+    "tier": "unanswerable",
+    "query_type": "near_miss",
+    "question": "What is the cooldown period of the rate limiter after an account exceeds its quota?",
+    "expected_sections": [],
+    "match": "none",
+    "reference_answer": "REFUSAL: the documents do not contain this information.",
+    "answer_keywords": [],
+    "is_answerable": false
+  }
+]

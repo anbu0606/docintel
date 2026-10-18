@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:                      # real pgvector database for the pgvector test
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_DB: docintel_db
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: devpassword123
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DOCINTEL_TEST_DATABASE_URL: postgresql://postgres:devpassword123@localhost:5432/docintel_db
+      LLM_PROVIDER: offline
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Unit + API tests (offline, hashing embeddings)
+        run: pytest
+      - name: Benchmark with real MiniLM embeddings + quality gate
+        env:
+          EMBEDDING_PROVIDER: minilm
+        run: |
+          python -m app.ingestion.chunker
+          python -m app.evaluation.run_eval --modes dense_only,sparse_only,hybrid --fail-under-recall 60
+      - uses: actions/upload-artifact@v4
+        with:
+          name: benchmark
+          path: reports/benchmark_latest.md
+
+  docker:
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t docintel .
