@@ -48,7 +48,10 @@ def _with_retries(fn, max_retries: int = 4, base: float = 1.0, cap: float = 20.0
             transient = any(s in msg for s in ("429", "rate", "quota", "503", "overloaded", "timeout", "unavailable"))
             if not transient or attempt == max_retries:
                 raise
-            time.sleep(min(cap, base * 2 ** attempt) * random.uniform(0.5, 1.5))
+            wait = min(cap, base * 2 ** attempt) * random.uniform(0.5, 1.5)
+            # Say so, otherwise a long run looks frozen while it waits out a rate limit.
+            print(f"    [retry {attempt + 1}/{max_retries}] {str(exc)[:90]!r} -> waiting {wait:.0f}s", flush=True)
+            time.sleep(wait)
 
 
 class GeminiProvider:
@@ -57,9 +60,13 @@ class GeminiProvider:
 
         if not settings.gemini_api_key:
             raise ValueError("LLM_PROVIDER=gemini needs GEMINI_API_KEY in .env")
-        self._client = genai.Client(api_key=settings.gemini_api_key)
+        from google.genai import types
+
+        self._client = genai.Client(api_key=settings.gemini_api_key,
+                                    http_options=types.HttpOptions(timeout=settings.llm_timeout_s * 1000))
         self._model = settings.gemini_model
         self._temperature = settings.llm_temperature
+        self._thinking = settings.gemini_thinking_level.strip().upper()
         self.name = f"gemini:{self._model}"
 
     def structured(self, system: str, user: str, schema: Type[T]) -> T:
@@ -74,6 +81,8 @@ class GeminiProvider:
                     response_mime_type="application/json",
                     response_schema=schema,
                     temperature=self._temperature,
+                    thinking_config=(types.ThinkingConfig(thinking_level=self._thinking)
+                                     if self._thinking else None),
                 ),
             )
 
@@ -87,7 +96,7 @@ class AnthropicProvider:
 
         if not settings.anthropic_api_key:
             raise ValueError("LLM_PROVIDER=anthropic needs ANTHROPIC_API_KEY in .env")
-        self._client = anthropic.Anthropic(api_key=settings.anthropic_api_key)
+        self._client = anthropic.Anthropic(api_key=settings.anthropic_api_key, timeout=settings.llm_timeout_s)
         self._model = settings.anthropic_model
         self._temperature = settings.llm_temperature
         self.name = f"anthropic:{self._model}"

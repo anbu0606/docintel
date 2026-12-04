@@ -58,7 +58,8 @@ def evaluate_mode(retriever: HybridRetriever, generator: GroundedGenerator, gold
                   chunks: List[Dict[str, Any]], mode: str, top_k: int,
                   judge_llm: Optional[LLMProvider] = None) -> Dict[str, Any]:
     rows = []
-    for tc in golden:
+    consecutive_errors = 0
+    for i, tc in enumerate(golden, start=1):
         t0 = time.perf_counter()
         ret = retriever.search(tc["question"], top_k=top_k, mode=mode)
         results = ret["results"]
@@ -87,6 +88,16 @@ def evaluate_mode(retriever: HybridRetriever, generator: GroundedGenerator, gold
             elif v:
                 row["judge_error"] = v["error"]
         rows.append(row)
+
+        # Progress line per question, so a slow run never looks frozen.
+        status = f"ERROR {meta['error'][:80]}" if meta["error"] else answer.confidence_level
+        print(f"  [{mode}] {i}/{len(golden)} {tc['id']}  {total_ms / 1000:.1f}s  {status}", flush=True)
+
+        consecutive_errors = consecutive_errors + 1 if meta["error"] else 0
+        if consecutive_errors >= 3:
+            raise SystemExit(
+                f"[x] Stopping: the last 3 LLM calls failed. Latest error:\n    {meta['error']}\n"
+                "    Fix that first (model name, key or quota), then run again.")
 
     summary = aggregate(rows)
     summary["by_tier"] = {t: aggregate([r for r in rows if r["tier"] == t])

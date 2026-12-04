@@ -94,7 +94,7 @@ def test_anthropic_provider_parses_forced_tool_call(monkeypatch):
             return SimpleNamespace(content=[block])
 
     import anthropic
-    monkeypatch.setattr(anthropic, "Anthropic", lambda api_key: SimpleNamespace(messages=FakeMessages()))
+    monkeypatch.setattr(anthropic, "Anthropic", lambda api_key, **kw: SimpleNamespace(messages=FakeMessages()))
     prov = llm_mod.AnthropicProvider(Settings(llm_provider="anthropic", anthropic_api_key="test"))
     out = prov.structured("sys", "user", GroundedAnswer)
     assert out.claims[0].supporting_chunk_ids == ["aaaaaaaaaaaa"]
@@ -123,3 +123,32 @@ def test_retry_backoff_retries_transient_errors(monkeypatch):
         return "ok"
 
     assert llm_mod._with_retries(flaky) == "ok" and calls["n"] == 3
+
+
+def test_gemini_provider_sends_low_thinking_and_timeout(monkeypatch):
+    """No network: capture what GeminiProvider would send to the SDK."""
+    from types import SimpleNamespace
+
+    from google import genai
+
+    from app.config import Settings
+    from app.generation import llm as llm_mod
+
+    sent = {}
+
+    class FakeModels:
+        def generate_content(self, **kw):
+            sent.update(kw)
+            return SimpleNamespace(text='{"has_sufficient_context": false, "direct_answer": "no", '
+                                        '"claims": [], "confidence_level": "REFUSAL", "refusal_reason": "x"}')
+
+    def fake_client(api_key, http_options=None):
+        sent["timeout"] = http_options.timeout
+        return SimpleNamespace(models=FakeModels())
+
+    monkeypatch.setattr(genai, "Client", fake_client)
+    prov = llm_mod.GeminiProvider(Settings(llm_provider="gemini", gemini_api_key="test", llm_timeout_s=30))
+    out = prov.structured("sys", "user", GroundedAnswer)
+    assert out.confidence_level == "REFUSAL"
+    assert sent["timeout"] == 30000
+    assert str(sent["config"].thinking_config.thinking_level).endswith("LOW")

@@ -35,6 +35,11 @@ class Settings(BaseSettings):
     anthropic_api_key: str = ""
     anthropic_model: str = "claude-haiku-4-5"
     llm_temperature: float = 0.0
+    # Gemini 3.x models "think" before answering, which can take tens of seconds per call.
+    # For short grounded answers, low thinking is plenty. Empty = don't send the setting
+    # (needed for older models such as 2.5 that use a thinking budget instead).
+    gemini_thinking_level: str = "low"      # minimal | low | medium | high | "" (model default)
+    llm_timeout_s: int = 60                 # give up on a single LLM call after this many seconds
 
     # ---------- Embeddings (dense retrieval) ----------
     # minilm  -> all-MiniLM-L6-v2 via Chroma's bundled ONNX runtime (384-dim, local, free)
