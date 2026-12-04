@@ -31,7 +31,7 @@ class Settings(BaseSettings):
     # offline   -> deterministic extractive baseline, no API, no cost
     llm_provider: Literal["gemini", "anthropic", "offline"] = "offline"
     gemini_api_key: str = ""
-    gemini_model: str = "gemini-2.5-flash"
+    gemini_model: str = "gemini-3.8-flash"
     anthropic_api_key: str = ""
     anthropic_model: str = "claude-haiku-4-5"
     llm_temperature: float = 0.0
@@ -41,7 +41,7 @@ class Settings(BaseSettings):
     # gemini  -> gemini-embedding-001 (768-dim requested, needs GEMINI_API_KEY)
     # hashing -> feature-hashing bag of words (TEST ONLY: no semantics, no download)
     embedding_provider: Literal["minilm", "gemini", "hashing"] = "minilm"
-    gemini_embedding_model: str = "gemini-embedding-001"
+    gemini_embedding_model: str = "gemini-embedding-001"  # supported until at least May 2028
     embedding_dim_gemini: int = 768
 
     # ---------- Vector store ----------
