@@ -1,9 +1,23 @@
 # DocIntel interview prep
 
-> **Golden rule:** only say numbers that appear in a `reports/benchmark_latest.md` you
-> generated yourself, and say which setup produced them (embedding model, generator, number
-> of questions). Until you've run the benchmark on your laptop, talk about the architecture
-> and the method, not percentages.
+> **Golden rule:** only say numbers from your own reports, and say which setup produced them:
+> 40 questions over a small synthetic 5-document corpus, MiniLM embeddings, Gemini 3.5 Flash-Lite
+> answers, Gemini 3.1 Flash-Lite judge.
+
+### Your verified numbers (run 5 Dec 2026, `reports/benchmark_2` and `benchmark_4`)
+
+| Metric | Dense only | BM25 only | Hybrid (RRF) | Hybrid + re-ranker |
+|---|---|---|---|---|
+| Recall@3, answerable questions | 91.7% | 100% | 96.7% | 100% |
+| Recall@3, exact error-code questions (7) | 71.4% | 100% | 85.7% | 100% |
+| Answer accuracy | 90.0% | 100% | 96.7% | 100% |
+| Correct refusals on unanswerable (10) | 100% | 90% | 90% | 90% |
+| Citations passing the verifier | 100% | 100% | 100% | 100% |
+| Judge faithfulness (1 to 5) | 5.0 | 5.0 | 5.0 | not run |
+| Retrieval time, median | ~0.45 s | <1 ms | ~0.3 to 0.5 s | ~1 s |
+
+**Don't quote end-to-end latency** from these runs: it includes free-tier pacing and cached replies.
+Retrieval times are real.
 
 ---
 
@@ -17,7 +31,9 @@
 > Reciprocal Rank Fusion. The LLM must answer in a strict schema where every claim cites a
 > chunk, and a deterministic verifier checks those citations, including the numbers, before
 > anything is returned. If the documents don't have the answer, it refuses. I built a
-> 40-question evaluation harness to measure all of that, and it runs in CI with a quality gate."
+> 40-question evaluation harness to measure all of that, and it runs in CI with a quality gate.
+> On that set, hybrid search with a re-ranker found the right text for every answerable
+> question, against 91.7% for vector search alone."
 
 ### 2 minutes (when they say "go deeper")
 
@@ -38,7 +54,7 @@
    multi-hop and unanswerable near-misses. I measure Hit@k, Recall@k, MRR, answer accuracy,
    refusal and false-refusal rates, verifier pass rate, p95 latency, and an LLM judge. Every
    report records its exact setup.
-6. **Engineering**: FastAPI with a lifespan startup, Streamlit, a 40-test pytest suite,
+6. **Engineering**: FastAPI with a lifespan startup, Streamlit, a 47-test pytest suite,
    Docker Compose with pgvector, and GitHub Actions running tests plus the benchmark with a
    recall gate.
 7. **The lesson**: auditing my first version showed its benchmark was broken. Stale labels
@@ -62,21 +78,51 @@
 - **Learning**: An evaluation pipeline needs the same rigour as the system it measures. A
   perfect score is a reason to check, not to celebrate.
 
+### Story 2: "Tell me about a time your metrics showed something unexpected" (RRF's failure mode)
+
+- **Situation**: Hybrid search (dense + BM25 fused with RRF) was meant to fix exact-code questions, but it still missed 1 of 7.
+- **Task**: Find out why, rather than accept 85.7%.
+- **Action**: I traced the failing question, "What does ERR-KMS-009 indicate?". BM25 ranked the right chunk #1, but the
+  dense search ranked it low or not at all, while three loosely related chunks (error handling, alert thresholds,
+  runbooks) appeared in both lists. RRF rewards agreement, so their two smaller scores added up to more than
+  the right chunk's single 1/61. I benchmarked a cross-encoder re-ranker on the fused candidates.
+- **Result**: Recall@3 went to 100% overall and 100% on exact codes, and answer accuracy to 100%. Retrieval time rose
+  from about 0.3 s to about 1 s on CPU.
+- **Learning**: Fusion methods have trade-offs you only see per question. I'd keep the re-ranker where accuracy matters,
+  or weight BM25 higher when a query contains an identifier.
+
+### Story 3: Working within constraints (free-tier quotas)
+
+- **Situation**: The first LLM benchmark hit Gemini's free tier at 20 requests per day for the model I'd picked.
+- **Action**: I read the actual quota error, checked the per-model limits in AI Studio, switched to Flash-Lite models
+  (500 a day each), used a different model as judge (its own quota, and no model grading itself), added client-side
+  pacing under the per-minute limit, and cached every reply on disk so an interrupted run resumes for free.
+  Daily-quota errors now stop the run immediately instead of retrying.
+- **Result**: The full 40-question benchmark with judging ran in one sitting, at zero cost.
+
 ---
 
-## 2. Resume bullets (fill the brackets from YOUR report, or drop the numbers)
+## 2. Resume bullets (verified 5 Dec 2026; numbers from `reports/benchmark_2` and `benchmark_4`)
 
 ```latex
 \textbf{DocIntel: Hybrid RAG \& Evaluation Platform} $|$ Python, FastAPI, PostgreSQL (pgvector), ChromaDB, Gemini API, Docker, GitHub Actions
 \begin{highlights}
-  \item Built a hybrid retrieval pipeline fusing dense embeddings (\textbf{pgvector HNSW} / ChromaDB) and \textbf{BM25} keyword search via \textbf{Reciprocal Rank Fusion}, lifting Recall@3 on exact-identifier queries from [X]\% to [Y]\% on a 40-question benchmark.
-  \item Enforced grounded answers with \textbf{Pydantic} structured output (claim-level chunk citations, explicit refusals) and a deterministic verifier that flags invented citations and numeric mismatches; [Z]\% refusal accuracy on unanswerable questions with Gemini.
-  \item Shipped as a \textbf{FastAPI} service with \textbf{Docker Compose} and a 40-test \textbf{PyTest} suite; \textbf{GitHub Actions} CI re-runs the benchmark with a recall quality gate on every push.
+  \item Built a hybrid RAG pipeline fusing dense embeddings (\textbf{pgvector HNSW} / ChromaDB) and \textbf{BM25} via \textbf{Reciprocal Rank Fusion} with a cross-encoder re-ranker; on a 40-question golden set it lifted Recall@3 from 91.7\% (dense only) to 100\%, including exact error-code queries (71.4\% to 100\%).
+  \item Enforced grounded answers with \textbf{Pydantic} structured output and a deterministic citation verifier; with Gemini Flash-Lite it reached 96.7\% answer accuracy, 90\% correct refusals on unanswerable questions and 100\% verified citations, with a separate LLM judge scoring faithfulness 5.0/5.
+  \item Shipped as a \textbf{FastAPI} service with \textbf{Docker Compose} and a 47-test \textbf{PyTest} suite; \textbf{GitHub Actions} re-runs the benchmark with a recall quality gate on every push.
 \end{highlights}
 ```
 
-Without numbers yet, swap the first bullet's ending for "...evaluated on a 40-question
-golden set across exact-identifier, paraphrase, multi-hop and unanswerable tiers."
+**Short version (one-page resumes):** keep bullet 1, then merge 2 and 3: "Enforced grounded, cited answers with
+Pydantic structured output and a citation verifier (96.7\% answer accuracy, 90\% correct refusals with Gemini),
+shipped with FastAPI, Docker Compose, PyTest and GitHub Actions CI."
+
+**Cover-letter sentence:** "I built DocIntel, a hybrid-search RAG service that answers from documents with
+citations, refuses when evidence is missing, and is measured on a 40-question benchmark in CI; adding a
+re-ranker took retrieval recall from 91.7% (vector search alone) to 100%."
+
+**Wording to avoid:** "hybrid search over PostgreSQL (pgvector and BM25)". pgvector runs in Postgres, but
+BM25 runs in Python (`rank-bm25`), not in the database. Say "pgvector and BM25" without "over PostgreSQL".
 
 **Don't claim:** "zero hallucinations", "94% accuracy", "production users", or "scaled to
 millions of documents". The corpus is 5 synthetic documents (30 chunks). Say so if asked.
@@ -207,6 +253,34 @@ Context relevance (did retrieval find the right text?), groundedness or faithful
 answer supported by that text?) and answer relevance (does it answer the question?). My
 retrieval metrics cover the first; the verifier and judge faithfulness cover the second; judge
 relevance covers the third.
+
+**Q: What were your results?**
+On 40 questions: vector search alone found the right chunk for 91.7% of answerable questions, hybrid for 96.7%,
+and hybrid plus a re-ranker for 100%. On exact error codes it went from 71.4% (dense) to 85.7% (hybrid) to 100% (re-ranked).
+With Gemini Flash-Lite answering: 96.7% answer accuracy, 9 of 10 unanswerable questions correctly refused, every
+citation verified, and the judge model scored faithfulness 5.0 out of 5. It's a small synthetic corpus, so I treat
+these as a regression baseline, not a production claim.
+
+**Q: BM25 alone scored 100%. Why do you need embeddings at all?**
+Because my test questions were written by me, next to the documents, so they reuse the documents' words. That's
+a bias in my golden set, not proof that keywords are enough. Real users paraphrase ("stay logged in" vs "session
+duration"), and that's where embeddings win. The next step is paraphrased questions written by someone else.
+
+**Q: When does RRF fail?**
+When the right chunk is ranked high by only one engine, and some loosely related chunks are ranked moderately by
+both. RRF adds up the reciprocal ranks, so agreement can beat one strong signal. That happened for ERR-KMS-009 in my
+eval; a cross-encoder re-ranker fixed it. A weighted RRF that boosts BM25 for identifier-like queries is another fix.
+
+**Q: The verifier passed an answer that should have been a refusal. Isn't that a bug?**
+It's a known limit. The verifier checks grounding: is every claim in the cited text? For "What is the rate limiter's
+cooldown period?", the model gave a related, grounded fact (HTTP 429 with a Retry-After header) instead of saying
+no cooldown is documented. The claim was true, just not an answer. Relevance is the LLM judge's job, which is
+why I run both.
+
+**Q: Why a Flash-Lite model?**
+The task is narrow: read three short chunks, copy facts with citations, refuse otherwise. A small, fast model is
+the normal choice for that, and the free tier gave 500 requests a day for it. I measured it rather than assumed
+it, and I used a different model as the judge.
 
 **Q: Is 40 questions enough?**
 It's enough to catch regressions and see direction, not to claim statistical significance. A

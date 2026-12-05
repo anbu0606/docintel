@@ -85,7 +85,7 @@ Keep this picture in your head. Everything below is one box in it.
 | **FastAPI** | A Python web framework for APIs, with automatic validation and docs | `POST /v1/query` | `app/api/main.py` |
 | **Uvicorn** | The server that runs a FastAPI app | `uvicorn app.api.main:app` | |
 | **Streamlit** | Turns a Python script into a web page | Demo UI | `ui/streamlit_app.py` |
-| **pytest** | Python's standard test runner | 40 automatic checks | `tests/` |
+| **pytest** | Python's standard test runner | 47 automatic checks | `tests/` |
 | **Docker** | Packages the app plus everything it needs into an **image**; runs it as a **container** that behaves the same everywhere | "Works on my machine" → works anywhere | `Dockerfile` |
 | **Docker Compose** | Starts several containers together from one YAML file | db + api + ui with one command | `docker-compose.yml` |
 | **Git / GitHub** | Version history / hosting | Portfolio + CI | `.git`, `.gitignore` |
@@ -309,6 +309,11 @@ and rank 2, so one engine's #1 can't dominate on its own.
 
 `hybrid.py`: in `hybrid` mode, each engine returns its top 10 (`candidate_pool`), RRF fuses
 them, and the top `k` (3) go to the generator.
+
+**A real example from your own benchmark (5 Dec 2026).** For "What does error code ERR-KMS-009 indicate?",
+BM25 ranked the right chunk #1 (score 1/61 = 0.0164), but the dense search ranked it low or not at all. Three
+loosely related chunks appeared in both lists, each scoring roughly 1/(60+a) + 1/(60+b), about 0.03, and pushed
+the right chunk out of the top 3. Agreement beat one strong signal. The cross-encoder re-ranker (Stage 5) fixed it.
 
 **Try it**: `python -m app.retrieval.fusion` prints exactly the table above. The test
 `test_rrf_matches_hand_calculation` checks it to 6 decimal places.
