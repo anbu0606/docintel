@@ -36,6 +36,22 @@ class LLMProvider(Protocol):
     def structured(self, system: str, user: str, schema: Type[T]) -> T: ...
 
 
+class Pacer:
+    """Spaces calls out so we stay under a requests-per-minute limit instead of
+    bumping into 429 errors and retrying."""
+
+    def __init__(self, rpm: int) -> None:
+        self.interval = 60.0 / rpm if rpm > 0 else 0.0
+        self._last = 0.0
+
+    def wait(self) -> None:
+        if self.interval:
+            delay = self._last + self.interval - time.monotonic()
+            if delay > 0:
+                time.sleep(delay)
+            self._last = time.monotonic()
+
+
 class DailyQuotaExceeded(RuntimeError):
     """The provider's requests-per-day quota is used up; retrying today is pointless."""
 
@@ -75,12 +91,14 @@ class GeminiProvider:
         self._model = model or settings.gemini_model
         self._temperature = settings.llm_temperature
         self._thinking = settings.gemini_thinking_level.strip().upper()
+        self._pacer = Pacer(settings.llm_rpm)
         self.name = f"gemini:{self._model}"
 
     def structured(self, system: str, user: str, schema: Type[T]) -> T:
         from google.genai import types
 
         def call():
+            self._pacer.wait()
             return self._client.models.generate_content(
                 model=self._model,
                 contents=user,
@@ -94,7 +112,17 @@ class GeminiProvider:
                 ),
             )
 
-        resp = _with_retries(call)
+        try:
+            resp = _with_retries(call)
+        except Exception as exc:
+            # Some models (e.g. older or Lite ones) reject the thinking setting.
+            # Drop it once, remember that, and try again.
+            if self._thinking and "thinking" in str(exc).lower() and "429" not in str(exc):
+                print(f"    [info] {self._model} does not accept thinking_level; continuing without it", flush=True)
+                self._thinking = ""
+                resp = _with_retries(call)
+            else:
+                raise
         return schema.model_validate_json(resp.text)
 
 
@@ -107,6 +135,7 @@ class AnthropicProvider:
         self._client = anthropic.Anthropic(api_key=settings.anthropic_api_key, timeout=settings.llm_timeout_s)
         self._model = model or settings.anthropic_model
         self._temperature = settings.llm_temperature
+        self._pacer = Pacer(settings.llm_rpm)
         self.name = f"anthropic:{self._model}"
 
     def structured(self, system: str, user: str, schema: Type[T]) -> T:
@@ -117,6 +146,7 @@ class AnthropicProvider:
         }
 
         def call():
+            self._pacer.wait()
             return self._client.messages.create(
                 model=self._model,
                 max_tokens=1500,

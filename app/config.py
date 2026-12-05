@@ -46,6 +46,9 @@ class Settings(BaseSettings):
     # Save every successful LLM reply to data/llm_cache/ so a rerun never spends quota twice
     # (an interrupted benchmark simply resumes where it stopped).
     llm_cache: bool = True
+    # Client-side pacing: never send more than this many requests per minute per model
+    # (the free tier rejects anything faster with a 429). 0 = no pacing.
+    llm_rpm: int = 0
 
     # ---------- Embeddings (dense retrieval) ----------
     # minilm  -> all-MiniLM-L6-v2 via Chroma's bundled ONNX runtime (384-dim, local, free)

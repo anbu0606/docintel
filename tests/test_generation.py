@@ -203,3 +203,41 @@ def test_generator_lets_daily_quota_stop_the_run(settings):
 
     with pytest.raises(DailyQuotaExceeded):
         GroundedGenerator(settings, llm=OutOfQuota()).generate("q?", [CHUNK])
+
+
+def test_pacer_spaces_calls(monkeypatch):
+    from app.generation import llm as llm_mod
+
+    clock = {"t": 100.0}
+    slept = []
+    monkeypatch.setattr(llm_mod.time, "monotonic", lambda: clock["t"])
+    monkeypatch.setattr(llm_mod.time, "sleep", lambda s: (slept.append(s), clock.__setitem__("t", clock["t"] + s)))
+    p = llm_mod.Pacer(rpm=15)            # one call every 4 seconds
+    p.wait(); p.wait()
+    assert slept == [4.0]
+    assert llm_mod.Pacer(rpm=0).interval == 0.0
+
+
+def test_gemini_drops_thinking_when_model_rejects_it(monkeypatch):
+    from types import SimpleNamespace
+
+    from google import genai
+
+    from app.config import Settings
+    from app.generation import llm as llm_mod
+
+    seen = []
+
+    class FakeModels:
+        def generate_content(self, **kw):
+            seen.append(kw["config"].thinking_config)
+            if kw["config"].thinking_config is not None:
+                raise RuntimeError("400 INVALID_ARGUMENT: Thinking level is not supported for this model.")
+            return SimpleNamespace(text='{"has_sufficient_context": false, "direct_answer": "no", '
+                                        '"claims": [], "confidence_level": "REFUSAL", "refusal_reason": ""}')
+
+    monkeypatch.setattr(genai, "Client", lambda api_key, http_options=None: SimpleNamespace(models=FakeModels()))
+    prov = llm_mod.GeminiProvider(Settings(llm_provider="gemini", gemini_api_key="t"))
+    assert prov.structured("s", "u", GroundedAnswer).confidence_level == "REFUSAL"
+    prov.structured("s", "u2", GroundedAnswer)
+    assert seen[0] is not None and seen[1] is None and seen[2] is None
