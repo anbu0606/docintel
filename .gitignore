@@ -13,3 +13,5 @@ data/chroma_db/
 .idea/
 .DS_Store
 Thumbs.db
+# cached LLM replies (may contain model output; rebuildable)
+data/llm_cache/

@@ -40,6 +40,12 @@ class Settings(BaseSettings):
     # (needed for older models such as 2.5 that use a thinking budget instead).
     gemini_thinking_level: str = "low"      # minimal | low | medium | high | "" (model default)
     llm_timeout_s: int = 60                 # give up on a single LLM call after this many seconds
+    # Free-tier quotas are counted PER MODEL, so judging with a different model than the
+    # generator doubles what fits in a day, and also avoids a model grading its own answers.
+    judge_model: str = ""                   # "" = same model as the generator
+    # Save every successful LLM reply to data/llm_cache/ so a rerun never spends quota twice
+    # (an interrupted benchmark simply resumes where it stopped).
+    llm_cache: bool = True
 
     # ---------- Embeddings (dense retrieval) ----------
     # minilm  -> all-MiniLM-L6-v2 via Chroma's bundled ONNX runtime (384-dim, local, free)

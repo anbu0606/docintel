@@ -29,7 +29,7 @@ from typing import Any, Dict, List, Optional
 from app.config import PROJECT_ROOT, Settings, get_settings
 from app.evaluation.metrics import aggregate, keywords_present, resolve_sections, retrieval_scores
 from app.generation.generator import GroundedGenerator
-from app.generation.llm import LLMProvider
+from app.generation.llm import DailyQuotaExceeded, LLMProvider, get_judge_llm
 from app.generation.prompts import (JUDGE_SYSTEM_INSTRUCTION, PROMPT_VERSION, JudgeVerdict,
                                     build_judge_prompt, build_user_prompt)
 from app.generation.verifier import verify_citations
@@ -56,33 +56,45 @@ def judge(llm: LLMProvider, tc: Dict[str, Any], chunks: List[Dict[str, Any]], an
 
 def evaluate_mode(retriever: HybridRetriever, generator: GroundedGenerator, golden: List[Dict[str, Any]],
                   chunks: List[Dict[str, Any]], mode: str, top_k: int,
-                  judge_llm: Optional[LLMProvider] = None) -> Dict[str, Any]:
+                  judge_llm: Optional[LLMProvider] = None, use_llm: bool = True) -> Dict[str, Any]:
+    """use_llm=False -> retrieval metrics only (no generation calls, no quota spent)."""
     rows = []
     consecutive_errors = 0
     for i, tc in enumerate(golden, start=1):
         t0 = time.perf_counter()
         ret = retriever.search(tc["question"], top_k=top_k, mode=mode)
         results = ret["results"]
-        answer, meta = generator.generate(tc["question"], results)
-        audit = verify_citations(answer, results)
-        total_ms = (time.perf_counter() - t0) * 1000
-
         ids = [r["chunk_id"] for r in results]
         expected = resolve_sections(tc["expected_sections"], chunks)
         scores = retrieval_scores(ids, expected, tc["match"]) or {"hit": 0.0, "recall": 0.0, "rr": 0.0}
+        if not use_llm:
+            rows.append({"id": tc["id"], "tier": tc["tier"], "query_type": tc["query_type"],
+                         "question": tc["question"], "is_answerable": tc["is_answerable"],
+                         "retrieved_ids": ids, **scores, "generated": False,
+                         "retrieval_ms": ret["retrieval_ms"], "total_ms": ret["retrieval_ms"]})
+            continue
+        try:
+            answer, meta = generator.generate(tc["question"], results)
+        except DailyQuotaExceeded as exc:
+            raise SystemExit(quota_message(exc))
+        audit = verify_citations(answer, results)
+        total_ms = (time.perf_counter() - t0) * 1000
+
         refused = answer.confidence_level == "REFUSAL"
         row = {
             "id": tc["id"], "tier": tc["tier"], "query_type": tc["query_type"], "question": tc["question"],
             "is_answerable": tc["is_answerable"], "retrieved_ids": ids, **scores,
-            "refused": refused,
+            "generated": True, "refused": refused,
             "answer_correct": (not refused) and keywords_present(answer.direct_answer, tc["answer_keywords"]),
             "answer": answer.direct_answer, "confidence": answer.confidence_level,
             "citation_status": audit["status"], "citation_issues": [i["type"] for i in audit["issues"]],
             "generation_error": meta["error"],
             "retrieval_ms": ret["retrieval_ms"], "total_ms": round(total_ms, 1),
         }
-        if judge_llm is not None:
+        if judge_llm is not None and not meta["error"]:      # nothing to judge if generation failed
             v = judge(judge_llm, tc, results, answer.direct_answer)
+            if v and "error" in v and ("perday" in v["error"].lower() or "per day" in v["error"].lower()):
+                raise SystemExit(quota_message(v["error"]))
             if v and "error" not in v:
                 row["judge"] = v
             elif v:
@@ -107,12 +119,25 @@ def evaluate_mode(retriever: HybridRetriever, generator: GroundedGenerator, gold
     return {"mode": mode, "top_k": top_k, "summary": summary, "rows": rows}
 
 
+def quota_message(exc) -> str:
+    return ("\n[x] Stopping: the free-tier DAILY request quota for this model is used up.\n"
+            f"    {str(exc)[:300]}\n"
+            "    Every answer received so far is saved in data/llm_cache/, so nothing is lost.\n"
+            "    Run the SAME command again after the quota resets (midnight US Pacific time,\n"
+            "    about 7 pm Sydney time in summer) and it continues where it stopped.\n"
+            "    Or set JUDGE_MODEL / GEMINI_MODEL in .env to another model, which has its own quota.")
+
+
 def git_commit() -> str:
     try:
         return subprocess.check_output(["git", "rev-parse", "--short", "HEAD"], cwd=PROJECT_ROOT,
                                        stderr=subprocess.DEVNULL, text=True).strip()
     except Exception:
         return "unknown"
+
+
+def _cell(value, unit: str) -> str:
+    return "-" if value in ("-", None) else f"{value}{unit}"
 
 
 def to_markdown(report: Dict[str, Any]) -> str:
@@ -122,7 +147,8 @@ def to_markdown(report: Dict[str, Any]) -> str:
         f"- Run: {m['timestamp']} (commit `{m['git_commit']}`)",
         f"- Questions: {m['golden_set_size']} ({m['tiers']}) over {m['chunk_count']} chunks from {m['doc_count']} documents",
         f"- Embeddings: {m['embedding_model']} | Vector store: {m['vector_backend']} | top_k = {m['top_k']}",
-        f"- Generator: {m['generator']} | Prompt: {m['prompt_version']} | Judge: {m['judge'] or 'none'}", "",
+        f"- Generator: {m['generator']} | Prompt: {m['prompt_version']} | Judge: {m['judge'] or 'none'}",
+        f"- Answer metrics measured for: {', '.join(m.get('llm_modes') or [])} (other modes: retrieval only)", "",
     ]
     if m["embedding_model"].startswith("hashing"):
         lines += ["> WARNING: hashing embeddings are a test-only stand-in. Do not quote these dense numbers.", ""]
@@ -135,7 +161,7 @@ def to_markdown(report: Dict[str, Any]) -> str:
     def table(title, getter, keys):
         out = [f"## {title}", "", "| Metric | " + " | ".join(modes) + " |", "|---|" + "---|" * len(modes)]
         for label, key, unit in keys:
-            out.append(f"| {label} | " + " | ".join(f"{getter(s[mo]).get(key, '-')}{unit}" for mo in modes) + " |")
+            out.append(f"| {label} | " + " | ".join(_cell(getter(s[mo]).get(key, '-'), unit) for mo in modes) + " |")
         return out + [""]
 
     core = [("Hit@k (answerable)", "hit_at_k", "%"), ("Recall@k (answerable)", "recall_at_k", "%"),
@@ -164,7 +190,10 @@ def main(argv: Optional[List[str]] = None, settings: Optional[Settings] = None,
     p = argparse.ArgumentParser(description="DocIntel benchmark")
     p.add_argument("--modes", default="dense_only,sparse_only,hybrid")
     p.add_argument("--k", type=int, default=3)
-    p.add_argument("--judge", action="store_true", help="score answers with the configured LLM")
+    p.add_argument("--judge", action="store_true", help="score answers with an LLM judge (JUDGE_MODEL)")
+    p.add_argument("--llm-modes", default="",
+                   help="modes that call the LLM (comma list). Others get retrieval metrics only. "
+                        "Default: all modes. Use 'hybrid' to save free-tier quota.")
     p.add_argument("--limit", type=int, default=0, help="only the first N questions (smoke test)")
     p.add_argument("--fail-under-recall", type=float, default=None,
                    help="exit 1 if hybrid recall@k is below this percentage (CI quality gate)")
@@ -178,14 +207,18 @@ def main(argv: Optional[List[str]] = None, settings: Optional[Settings] = None,
         golden = golden[:args.limit]
     retriever = retriever or HybridRetriever(chunks, s)
     generator = generator or GroundedGenerator(s)
-    judge_llm = generator.llm if args.judge else None
+    judge_llm = get_judge_llm(s) if args.judge else None
     if args.judge and judge_llm is None:
         print("[!] --judge needs LLM_PROVIDER=gemini or anthropic; continuing without judge.")
 
+    modes = [m.strip() for m in args.modes.split(",") if m.strip()]
+    llm_modes = [m.strip() for m in args.llm_modes.split(",") if m.strip()] or modes
     runs = []
-    for mode in [m.strip() for m in args.modes.split(",") if m.strip()]:
-        print(f"[*] {mode} ...", flush=True)
-        runs.append(evaluate_mode(retriever, generator, golden, chunks, mode, args.k, judge_llm))
+    for mode in modes:
+        use_llm = mode in llm_modes
+        print(f"[*] {mode} ({'retrieval + answers' if use_llm else 'retrieval only'}) ...", flush=True)
+        runs.append(evaluate_mode(retriever, generator, golden, chunks, mode, args.k,
+                                  judge_llm if use_llm else None, use_llm=use_llm))
 
     report = {
         "metadata": {
@@ -197,6 +230,7 @@ def main(argv: Optional[List[str]] = None, settings: Optional[Settings] = None,
             "chunk_count": len(chunks), "doc_count": len({c["doc_id"] for c in chunks}),
             "embedding_model": retriever.dense.embedder.name, "vector_backend": retriever.dense.store.name,
             "generator": generator.name, "judge": judge_llm.name if judge_llm else None,
+            "llm_modes": llm_modes,
             "prompt_version": PROMPT_VERSION, "top_k": args.k, "rrf_k": s.rrf_k,
             "candidate_pool": s.candidate_pool,
         },

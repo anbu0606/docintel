@@ -22,7 +22,7 @@ from __future__ import annotations
 from typing import Any, Dict, List, Optional, Tuple
 
 from app.config import Settings, get_settings
-from app.generation.llm import LLMProvider, get_llm
+from app.generation.llm import DailyQuotaExceeded, LLMProvider, get_llm
 from app.generation.prompts import (GROUNDED_SYSTEM_INSTRUCTION, GroundedAnswer, GroundedClaim,
                                     build_user_prompt)
 from app.retrieval.sparse import tokenize
@@ -54,6 +54,8 @@ class GroundedGenerator:
         try:
             ans = self.llm.structured(GROUNDED_SYSTEM_INSTRUCTION, build_user_prompt(query, chunks), GroundedAnswer)
             return _normalise(ans), meta
+        except DailyQuotaExceeded:
+            raise                                     # the caller must stop, not record 40 refusals
         except Exception as exc:                      # fail closed, and say why
             meta["error"] = f"{type(exc).__name__}: {exc}"[:500]
             return refusal(f"Generation failed: {meta['error']}"), meta

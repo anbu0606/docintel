@@ -152,3 +152,54 @@ def test_gemini_provider_sends_low_thinking_and_timeout(monkeypatch):
     assert out.confidence_level == "REFUSAL"
     assert sent["timeout"] == 30000
     assert str(sent["config"].thinking_config.thinking_level).endswith("LOW")
+
+
+def test_cached_llm_never_pays_twice(tmp_path):
+    from app.generation.llm import CachedLLM
+
+    calls = {"n": 0}
+
+    class Inner:
+        name = "fake:model"
+
+        def structured(self, system, user, schema):
+            calls["n"] += 1
+            return schema(has_sufficient_context=False, direct_answer="no", confidence_level="REFUSAL")
+
+    llm = CachedLLM(Inner(), tmp_path)
+    a = llm.structured("s", "u", GroundedAnswer)
+    b = llm.structured("s", "u", GroundedAnswer)
+    llm.structured("s", "different question", GroundedAnswer)
+    assert a == b and calls["n"] == 2 and llm.hits == 1
+
+
+def test_daily_quota_is_not_retried(monkeypatch):
+    import pytest
+
+    from app.generation import llm as llm_mod
+
+    monkeypatch.setattr(llm_mod.time, "sleep", lambda s: None)
+    calls = {"n": 0}
+
+    def exhausted():
+        calls["n"] += 1
+        raise RuntimeError("429 RESOURCE_EXHAUSTED quotaId: GenerateRequestsPerDayPerProjectPerModel-FreeTier")
+
+    with pytest.raises(llm_mod.DailyQuotaExceeded):
+        llm_mod._with_retries(exhausted)
+    assert calls["n"] == 1
+
+
+def test_generator_lets_daily_quota_stop_the_run(settings):
+    import pytest
+
+    from app.generation.llm import DailyQuotaExceeded
+
+    class OutOfQuota:
+        name = "fake"
+
+        def structured(self, *a):
+            raise DailyQuotaExceeded("per day")
+
+    with pytest.raises(DailyQuotaExceeded):
+        GroundedGenerator(settings, llm=OutOfQuota()).generate("q?", [CHUNK])

@@ -41,3 +41,12 @@ def test_eval_smoke(settings, retriever):
     rep = main(["--limit", "6", "--no-save", "--modes", "dense_only,hybrid"], settings=settings, retriever=retriever)
     assert [r["mode"] for r in rep["runs"]] == ["dense_only", "hybrid"]
     assert rep["metadata"]["golden_set_size"] == 6
+
+
+def test_llm_modes_limits_generation_to_chosen_modes(settings, retriever):
+    rep = main(["--limit", "4", "--no-save", "--modes", "dense_only,hybrid", "--llm-modes", "hybrid"],
+               settings=settings, retriever=retriever)
+    dense, hybrid = rep["runs"]
+    assert dense["summary"]["answer_accuracy"] == "-" and dense["summary"]["recall_at_k"] >= 0
+    assert hybrid["summary"]["answer_accuracy"] != "-"
+    assert all(r["generated"] is False for r in dense["rows"])

@@ -71,26 +71,31 @@ def mean(values: List[float]) -> float:
 
 
 def aggregate(rows: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """Retrieval metrics use every row. Answer metrics use only rows where the LLM ran
+    (rows with generated=False come from retrieval-only modes); without any, they are "-"."""
     ans = [r for r in rows if r["is_answerable"]]
-    unans = [r for r in rows if not r["is_answerable"]]
-    answered = [r for r in rows if not r["refused"]]
-    judged = [r for r in rows if r.get("judge")]
+    gen = [r for r in rows if r.get("generated", True)]
+    gen_ans = [r for r in gen if r["is_answerable"]]
+    gen_unans = [r for r in gen if not r["is_answerable"]]
+    answered = [r for r in gen if not r["refused"]]
+    judged = [r for r in gen if r.get("judge")]
     pct = lambda xs: round(100 * mean(xs), 1)
+    pct_or_dash = lambda xs: pct(xs) if xs else "-"
     out = {
         "n": len(rows),
         "hit_at_k": pct([r["hit"] for r in ans]),
         "recall_at_k": pct([r["recall"] for r in ans]),
         "mrr": round(mean([r["rr"] for r in ans]), 3),
-        "answer_accuracy": pct([1.0 if r["answer_correct"] else 0.0 for r in ans]),
-        "refusal_accuracy": pct([1.0 if r["refused"] else 0.0 for r in unans]),
-        "false_refusal_rate": pct([1.0 if r["refused"] else 0.0 for r in ans]),
-        "citation_pass_rate": pct([1.0 if r["citation_status"] == "PASS" else 0.0 for r in answered]),
-        "generation_errors": sum(1 for r in rows if r.get("generation_error")),
+        "answer_accuracy": pct_or_dash([1.0 if r["answer_correct"] else 0.0 for r in gen_ans]),
+        "refusal_accuracy": pct_or_dash([1.0 if r["refused"] else 0.0 for r in gen_unans]),
+        "false_refusal_rate": pct_or_dash([1.0 if r["refused"] else 0.0 for r in gen_ans]),
+        "citation_pass_rate": pct_or_dash([1.0 if r["citation_status"] == "PASS" else 0.0 for r in answered]),
+        "generation_errors": sum(1 for r in gen if r.get("generation_error")),
         "latency_ms": {
             "retrieval_p50": percentile([r["retrieval_ms"] for r in rows], 50),
             "retrieval_p95": percentile([r["retrieval_ms"] for r in rows], 95),
-            "end_to_end_p50": percentile([r["total_ms"] for r in rows], 50),
-            "end_to_end_p95": percentile([r["total_ms"] for r in rows], 95),
+            "end_to_end_p50": percentile([r["total_ms"] for r in gen], 50) if gen else "-",
+            "end_to_end_p95": percentile([r["total_ms"] for r in gen], 95) if gen else "-",
         },
     }
     if judged:

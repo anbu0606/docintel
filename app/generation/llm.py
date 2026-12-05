@@ -17,8 +17,10 @@ Swapping provider is a config change (LLM_PROVIDER), not a code change.
 from __future__ import annotations
 
 import copy
+import hashlib
 import random
 import time
+from pathlib import Path
 from typing import Any, Dict, Optional, Protocol, Type, TypeVar
 
 from pydantic import BaseModel
@@ -34,6 +36,10 @@ class LLMProvider(Protocol):
     def structured(self, system: str, user: str, schema: Type[T]) -> T: ...
 
 
+class DailyQuotaExceeded(RuntimeError):
+    """The provider's requests-per-day quota is used up; retrying today is pointless."""
+
+
 def _with_retries(fn, max_retries: int = 4, base: float = 1.0, cap: float = 20.0):
     """Truncated exponential backoff with jitter for rate limits / transient errors.
 
@@ -45,6 +51,8 @@ def _with_retries(fn, max_retries: int = 4, base: float = 1.0, cap: float = 20.0
             return fn()
         except Exception as exc:  # SDKs raise different classes; check the message
             msg = str(exc).lower()
+            if "perday" in msg or "per day" in msg:
+                raise DailyQuotaExceeded(str(exc)) from exc       # waiting minutes won't help
             transient = any(s in msg for s in ("429", "rate", "quota", "503", "overloaded", "timeout", "unavailable"))
             if not transient or attempt == max_retries:
                 raise
@@ -55,7 +63,7 @@ def _with_retries(fn, max_retries: int = 4, base: float = 1.0, cap: float = 20.0
 
 
 class GeminiProvider:
-    def __init__(self, settings: Settings) -> None:
+    def __init__(self, settings: Settings, model: Optional[str] = None) -> None:
         from google import genai
 
         if not settings.gemini_api_key:
@@ -64,7 +72,7 @@ class GeminiProvider:
 
         self._client = genai.Client(api_key=settings.gemini_api_key,
                                     http_options=types.HttpOptions(timeout=settings.llm_timeout_s * 1000))
-        self._model = settings.gemini_model
+        self._model = model or settings.gemini_model
         self._temperature = settings.llm_temperature
         self._thinking = settings.gemini_thinking_level.strip().upper()
         self.name = f"gemini:{self._model}"
@@ -91,13 +99,13 @@ class GeminiProvider:
 
 
 class AnthropicProvider:
-    def __init__(self, settings: Settings) -> None:
+    def __init__(self, settings: Settings, model: Optional[str] = None) -> None:
         import anthropic
 
         if not settings.anthropic_api_key:
             raise ValueError("LLM_PROVIDER=anthropic needs ANTHROPIC_API_KEY in .env")
         self._client = anthropic.Anthropic(api_key=settings.anthropic_api_key, timeout=settings.llm_timeout_s)
-        self._model = settings.anthropic_model
+        self._model = model or settings.anthropic_model
         self._temperature = settings.llm_temperature
         self.name = f"anthropic:{self._model}"
 
@@ -144,11 +152,46 @@ def inline_json_schema(schema: Type[BaseModel]) -> Dict[str, Any]:
     return resolve(raw)
 
 
+class CachedLLM:
+    """Wraps a provider and stores each successful reply on disk, keyed by a hash of
+    (model, schema, prompts). Same question + same context + same prompt = no new API call.
+    Failed calls are never cached, so they are retried on the next run."""
+
+    def __init__(self, inner: LLMProvider, cache_dir: Path) -> None:
+        self.inner = inner
+        self.name = inner.name
+        self.dir = cache_dir
+        self.dir.mkdir(parents=True, exist_ok=True)
+        self.hits = 0
+
+    def structured(self, system: str, user: str, schema: Type[T]) -> T:
+        key = hashlib.sha256(f"{self.name}|{schema.__name__}|{system}|{user}".encode("utf-8")).hexdigest()[:24]
+        path = self.dir / f"{key}.json"
+        if path.exists():
+            self.hits += 1
+            return schema.model_validate_json(path.read_text(encoding="utf-8"))
+        result = self.inner.structured(system, user, schema)
+        path.write_text(result.model_dump_json(), encoding="utf-8")
+        return result
+
+
+def _build(s: Settings, model: Optional[str]) -> Optional[LLMProvider]:
+    if s.llm_provider == "gemini":
+        llm: LLMProvider = GeminiProvider(s, model)
+    elif s.llm_provider == "anthropic":
+        llm = AnthropicProvider(s, model)
+    else:
+        return None
+    return CachedLLM(llm, s.data_dir / "llm_cache") if s.llm_cache else llm
+
+
 def get_llm(settings: Optional[Settings] = None) -> Optional[LLMProvider]:
     """Returns the configured provider, or None for offline mode."""
     s = settings or get_settings()
-    if s.llm_provider == "gemini":
-        return GeminiProvider(s)
-    if s.llm_provider == "anthropic":
-        return AnthropicProvider(s)
-    return None
+    return _build(s, None)
+
+
+def get_judge_llm(settings: Optional[Settings] = None) -> Optional[LLMProvider]:
+    """The LLM used as judge: JUDGE_MODEL if set, otherwise the generator's model."""
+    s = settings or get_settings()
+    return _build(s, s.judge_model or None)
