@@ -15,3 +15,9 @@ data/chroma_db/
 Thumbs.db
 # cached LLM replies (may contain model output; rebuildable)
 data/llm_cache/
+
+# personal notes, logs and downloads (never commit)
+error logs.txt
+Gemini Limits info/
+benchmark/
+benchmark.zip
