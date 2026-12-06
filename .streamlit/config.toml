@@ -1,0 +1,16 @@
+# Streamlit settings for the DocIntel UI (read automatically when you run
+# `streamlit run ui/streamlit_app.py` from the project folder).
+
+[theme]
+base = "light"
+primaryColor = "#257de0"
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#f6f7f9"
+textColor = "#191919"
+font = "sans serif"
+
+[client]
+toolbarMode = "minimal"
+
+[browser]
+gatherUsageStats = false

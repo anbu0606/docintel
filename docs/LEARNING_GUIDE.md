@@ -517,6 +517,11 @@ Slack bot or another service) send a question and get JSON back.
 
 ### Stage 10. The UI (`ui/streamlit_app.py`)
 
+The UI has three tabs: **Ask** (the answer with numbered citations, the verifier's verdict on each
+claim, and source cards showing why each chunk ranked where it did: BM25 rank, vector rank, RRF score),
+**Benchmark** (reads the reports in `reports/` and charts Recall@3 by search strategy) and **Documents**
+(the indexed corpus). The look comes from `.streamlit/config.toml` (theme) and `ui/theme.css`.
+
 Streamlit reruns the whole script on every click. `@st.cache_resource` keeps the retriever
 and generator alive between reruns. The file is deliberately **not** called `app.py`: a
 script named `app.py` would shadow the `app` package and break every `from app...` import.
