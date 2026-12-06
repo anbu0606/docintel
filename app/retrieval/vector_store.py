@@ -79,7 +79,15 @@ class PgVectorStore:
 
         self.table = "chunks_" + re.sub(r"[^a-z0-9_]", "_", table_suffix.lower())
         self.dim = dim
-        self._conn = psycopg.connect(database_url, autocommit=True)
+        try:
+            # connect_timeout: fail in seconds, not minutes, when the database isn't running
+            self._conn = psycopg.connect(database_url, autocommit=True, connect_timeout=5)
+        except psycopg.OperationalError as exc:
+            raise ConnectionError(
+                "Can't reach PostgreSQL (VECTOR_BACKEND=pgvector). Start it with "
+                "`docker compose up -d db` (Docker Desktop must be running), "
+                "or set VECTOR_BACKEND=chroma in .env."
+            ) from exc
         self._conn.execute("CREATE EXTENSION IF NOT EXISTS vector")
         register_vector(self._conn)
         self._conn.execute(f"""

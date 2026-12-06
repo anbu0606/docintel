@@ -62,7 +62,17 @@ def components():
     return s, chunks, HybridRetriever(chunks, s), GroundedGenerator(s)
 
 
-settings, CHUNKS, retriever, generator = components()
+try:
+    settings, CHUNKS, retriever, generator = components()
+except Exception as exc:  # e.g. database not running, missing chunks file, bad API key
+    st.error(f"DocIntel couldn't start: {exc}")
+    st.markdown(
+        "**Common fixes** (run in the docintel folder):\n"
+        "- Database not running: open Docker Desktop, then `docker compose up -d db`, "
+        "or set `VECTOR_BACKEND=chroma` in `.env`\n"
+        "- No chunks yet: `python -m app.ingestion.chunker`\n\n"
+        "Then refresh this page.")
+    st.stop()
 
 
 def esc(text: str) -> str:
